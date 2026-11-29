@@ -160,8 +160,8 @@ Fields that do not apply to an event come as `null`.
 
 ## `cause` table
 
-The `cause` field follows the **Q.850** codes plus two custom codes (`150` and
-`151`). `causeDescription` carries the matching description in pt-BR — the
+The `cause` field follows the **Q.850** codes plus custom codes (`150` to
+`153`). Bulk, single and stream calls use the same codes. `causeDescription` carries the matching description in pt-BR — the
 values below are returned exactly as shown.
 
 | `cause` | `causeDescription` |
@@ -193,6 +193,8 @@ values below are returned exactly as shown.
 | `127` | Interfuncionamento não especificado (interworking, unspecified) |
 | `150` | Não atendeu (tempo de toque esgotado) (no answer — ring timeout) |
 | `151` | Caixa postal / secretária eletrônica (voicemail / answering machine) |
+| `152` | Atendida sem áudio (answered with no audio) |
+| `153` | Triada pelo aparelho (Siri) (screened by the phone) |
 
 <Note>
   For a `cause` without a mapped description in the table, `causeDescription`
