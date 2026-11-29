@@ -460,7 +460,7 @@ WebSocket **text** frames are JSON events in the `{ "type": ... }` format.
 | `accepted` | **The phone answered, audio is live.** Billing starts here | Start sending audio |
 | `dtmf` | The phone **pressed a key** (`digit`: `"0"`–`"9"`, `"*"`, `"#"`; `at`: instant in ms) | Handle the chosen option |
 | `recording` | Recording available | Store `url` / `files` |
-| `ended` | Call ended (with `reason`) | Finish and clean up |
+| `ended` | Call ended (with `reason` and `cause`) | Finish and clean up |
 | `error` | Failure (with `code` / `msg`) | Show the error and clean up |
 
 <Note>
@@ -605,8 +605,8 @@ webhooks and the recording. In stream calls, `bulkCallId` is always `null`.
     "answered": true,
     "talkSeconds": 42,
     "digits": null,
-    "cause": null,
-    "causeDescription": null,
+    "cause": 16,
+    "causeDescription": "Encerramento normal",
     "timestamp": "2026-01-24T23:01:02.000Z"
   },
   "timestamp": "2026-01-24T23:01:02.000Z"
@@ -614,9 +614,11 @@ webhooks and the recording. In stream calls, `bulkCallId` is always `null`.
 ```
 
 <Note>
-  In stream calls, `cause` and `causeDescription` are `null`: the reason the
-  call ended comes in the `reason` of the WebSocket `ended` event. False answers
-  end with `answered: false` and are not charged.
+  `cause` and `causeDescription` use the same codes as bulk calls (see the
+  [cause table](/en/ura/webhooks/eventos#cause-table)): `17` busy, `21` rejected,
+  `16` when you hung up, `152` answered with no audio. When the carrier blocks the
+  call, it carries the Q.850 cause the carrier reported. It may be `null` when the
+  cause is unknown. False answers end with `answered: false` and are not charged.
 </Note>
 
 `call.audio` carries the same files as the WebSocket `recording` event:

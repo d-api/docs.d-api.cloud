@@ -456,7 +456,7 @@ Os frames de **texto** do WebSocket são eventos JSON no formato `{ "type": ... 
 | `accepted` | **Telefone atendeu, áudio ao vivo.** A cobrança começa aqui | Liberar o envio de áudio |
 | `dtmf` | O telefone **pressionou uma tecla** (`digit`: `"0"`–`"9"`, `"*"`, `"#"`; `at`: instante em ms) | Tratar a opção escolhida |
 | `recording` | Gravação disponível | Guardar `url` / `files` |
-| `ended` | Ligação encerrada (com `reason`) | Encerrar e limpar |
+| `ended` | Ligação encerrada (com `reason` e `cause`) | Encerrar e limpar |
 | `error` | Falha (com `code` / `msg`) | Mostrar erro e limpar |
 
 <Note>
@@ -600,8 +600,8 @@ webhooks e a gravação. Em ligações por stream, `bulkCallId` vem sempre `null
     "answered": true,
     "talkSeconds": 42,
     "digits": null,
-    "cause": null,
-    "causeDescription": null,
+    "cause": 16,
+    "causeDescription": "Encerramento normal",
     "timestamp": "2026-01-24T23:01:02.000Z"
   },
   "timestamp": "2026-01-24T23:01:02.000Z"
@@ -609,9 +609,12 @@ webhooks e a gravação. Em ligações por stream, `bulkCallId` vem sempre `null
 ```
 
 <Note>
-  Em ligações por stream, `cause` e `causeDescription` vêm `null`: o motivo do
-  encerramento chega pelo `reason` do evento `ended` no WebSocket. Falsos
-  atendimentos encerram com `answered: false` e não são cobrados.
+  `cause` e `causeDescription` usam os mesmos códigos das ligações em massa
+  (veja a [tabela de cause](/ura/webhooks/eventos#tabela-de-cause)): `17` ocupado,
+  `21` recusada, `16` quando você desligou, `152` atendida sem áudio. Quando a
+  operadora barra a ligação, vem a causa Q.850 que ela informou. Pode vir `null`
+  quando a causa não é conhecida. Falsos atendimentos encerram com
+  `answered: false` e não são cobrados.
 </Note>
 
 O `call.audio` traz os mesmos arquivos do evento `recording` do WebSocket:

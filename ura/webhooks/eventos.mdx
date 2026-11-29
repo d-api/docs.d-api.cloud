@@ -161,8 +161,8 @@ Os campos não aplicáveis a um evento vêm como `null`.
 
 ## Tabela de `cause`
 
-O campo `cause` segue os códigos **Q.850** acrescidos de dois códigos próprios
-(`150` e `151`). O `causeDescription` traz a descrição correspondente em pt-BR.
+O campo `cause` segue os códigos **Q.850** acrescidos de códigos próprios
+(`150` a `153`). Ligações em massa, avulsas e por stream usam os mesmos códigos. O `causeDescription` traz a descrição correspondente em pt-BR.
 
 | `cause` | `causeDescription` |
 |---------|--------------------|
@@ -193,6 +193,8 @@ O campo `cause` segue os códigos **Q.850** acrescidos de dois códigos próprio
 | `127` | Interfuncionamento não especificado |
 | `150` | Não atendeu (tempo de toque esgotado) |
 | `151` | Caixa postal / secretária eletrônica |
+| `152` | Atendida sem áudio |
+| `153` | Triada pelo aparelho (Siri) |
 
 <Note>
   Para um `cause` sem descrição mapeada na tabela, o `causeDescription` retorna
