@@ -19,16 +19,23 @@ A connection's history has a main path and a complement:
 
 ## Which path to use
 
-```mermaid
-flowchart TD
-  A["Create the session with historySync: true"] --> B["Connect (QR or code)"]
-  B --> C["Automatic history:<br/>INITIAL_BOOTSTRAP → RECENT → FULL<br/>stored in D-API"]
-  C --> D["POST /history/sync<br/>resends what was stored<br/>as messages.received"]
-  D --> E{"History missing?"}
-  E -- "No" --> F["Done: carry on with live events"]
-  E -- "Yes" --> G["POST /history/full-sync<br/>with webhookUrl or webhook: true"]
-  G --> H["New messages arrive in<br/>history.on_demand.messages"]
-```
+<Steps>
+  <Step title="Create the session with historySync: true">
+    The option applies at creation, before pairing.
+  </Step>
+  <Step title="Connect (QR or code)">
+    The phone sends the history in phases (`INITIAL_BOOTSTRAP`, `RECENT`,
+    `FULL`) and D-API stores it.
+  </Step>
+  <Step title="Call POST /api/v1/history/sync">
+    What was stored reaches your webhook as `messages.received`.
+  </Step>
+  <Step title="History missing? Use on demand">
+    `POST /api/v1/history/full-sync` with `webhookUrl` or `webhook: true`: the
+    new messages arrive in `history.on_demand.messages`. If nothing is
+    missing, carry on with the live events.
+  </Step>
+</Steps>
 
 | Situation | Use |
 |-----------|-----|
