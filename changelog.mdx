@@ -8,6 +8,33 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="1 dez 2026" description="Histórico sob demanda" tags={["WhatsApp", "API"]}>
+  `POST /api/v1/history/full-sync` agora busca mensagens mais antigas do que as
+  já gravadas: para cada conversa, pede ao celular as anteriores à mais antiga
+  gravada, página por página, até ele devolver vazio. Roda em background, e as
+  mensagens chegam pelos eventos `history.message.*` (no RabbitMQ; o histórico
+  não é entregue no webhook). Detalhes e limites em
+  [Histórico sob demanda](/whatsapp/webhooks/historico-e-sincronizacao#histórico-sob-demanda).
+
+  Campos opcionais: `chats`, `maxChats` (padrão 200, máx. 1000), `count`
+  (padrão 50), `maxPagesPerChat` (padrão 20), `intervalMs` (padrão 3000),
+  `requestFull`, `days` e `cancel`.
+
+  **Alterado:** só com `sessionId`, a rota agora varre as 200 conversas mais
+  recentes em vez de só pedir o histórico completo. Para pedir o completo, envie
+  `requestFull: true` (aceito só em WhatsApp Business). Os erros voltam com o
+  status HTTP real (`400`, `404`, `409`, `502`, `504`) em vez de `200` com
+  `success: false`.
+
+  ```json POST /api/v1/history/full-sync
+  {
+    "sessionId": "minha-sessao",
+    "maxChats": 50,
+    "maxPagesPerChat": 10
+  }
+  ```
+</Update>
+
 <Update label="25 nov 2026" description="Pix com nome do botão e texto" tags={["WhatsApp", "API"]}>
   Escolha o nome do botão Pix com `pixName` em `POST /api/v1/interactive/send/pix`.
   Sem ele, o botão continua "Pagamento PIX". O `content` deixou de ser

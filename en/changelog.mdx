@@ -8,6 +8,33 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 1, 2026" description="On-demand history" tags={["WhatsApp", "API"]}>
+  `POST /api/v1/history/full-sync` now fetches messages older than the ones
+  already stored: for each chat, it asks the phone for the messages before the
+  oldest stored one, page by page, until it returns nothing. It runs in the
+  background, and the messages arrive as `history.message.*` events (on
+  RabbitMQ; history is not delivered to the webhook). Details and limits in
+  [On-demand history](/en/whatsapp/webhooks/historico-e-sincronizacao#on-demand-history).
+
+  Optional fields: `chats`, `maxChats` (default 200, max 1000), `count`
+  (default 50), `maxPagesPerChat` (default 20), `intervalMs` (default 3000),
+  `requestFull`, `days` and `cancel`.
+
+  **Changed:** with only `sessionId`, the route now sweeps the 200 most recent
+  chats instead of only asking for the full history. To ask for the full
+  history, send `requestFull: true` (accepted only on WhatsApp Business). Errors
+  now come back with the real HTTP status (`400`, `404`, `409`, `502`, `504`)
+  instead of `200` with `success: false`.
+
+  ```json POST /api/v1/history/full-sync
+  {
+    "sessionId": "my-session",
+    "maxChats": 50,
+    "maxPagesPerChat": 10
+  }
+  ```
+</Update>
+
 <Update label="Nov 25, 2026" description="Pix with button name and text" tags={["WhatsApp", "API"]}>
   Choose the Pix button name with `pixName` in `POST /api/v1/interactive/send/pix`.
   Without it, the button still reads "Pagamento PIX". `content` is no longer
