@@ -51,6 +51,12 @@
                 ]
               },
               {
+                "group": "Guias",
+                "pages": [
+                  "whatsapp/guias/sincronizar-historico"
+                ]
+              },
+              {
                 "group": "Webhooks",
                 "pages": [
                   "whatsapp/webhooks/visao-geral",
@@ -455,6 +461,12 @@
                 "group": "Async commands",
                 "pages": [
                   "en/whatsapp/comandos-assincronos"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "en/whatsapp/guias/sincronizar-historico"
                 ]
               },
               {
