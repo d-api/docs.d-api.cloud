@@ -298,8 +298,7 @@
                 "pages": [
                   "POST /api/v1/history/sync",
                   "GET /api/v1/history/sync/{sessionId}/status",
-                  "POST /api/v1/history/full-sync",
-                  "POST /api/v1/history/on-demand"
+                  "POST /api/v1/history/full-sync"
                 ]
               },
               {
@@ -706,8 +705,7 @@
                 "pages": [
                   "POST /api/v1/history/sync",
                   "GET /api/v1/history/sync/{sessionId}/status",
-                  "POST /api/v1/history/full-sync",
-                  "POST /api/v1/history/on-demand"
+                  "POST /api/v1/history/full-sync"
                 ]
               },
               {
