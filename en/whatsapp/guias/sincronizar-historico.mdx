@@ -183,15 +183,15 @@ identifies the request and comes back in every batch delivered to the webhook.
 </ParamField>
 
 <ParamField body="webhook" type="boolean" default="false">
-  Delivers the new messages to the webhook, in the
-  `history.on_demand.messages` event. See
+  Delivers the new messages to the session's webhook (the `messages.received`
+  URL), in the `history.on_demand.messages` event. See
   [Receive the messages through the webhook](#receive-the-messages-through-the-webhook).
 </ParamField>
 
 <ParamField body="webhookUrl" type="string">
-  URL that receives this request's messages. Only applies with
-  `webhook: true`. Without it, delivery goes to the session's
-  `messages.received` URL.
+  URL that receives this request's messages. Passing `webhookUrl` already
+  turns delivery on, with no need for `webhook: true`. It must be `http` or
+  `https` and point to a public address.
 </ParamField>
 
 ### Ceiling per chat
@@ -304,7 +304,7 @@ answered empty for that chat.
 History messages arrive through **RabbitMQ**, in the `history.message.*`
 events. In the webhook they are suppressed, with two exceptions:
 
-- In the sweep, send `webhook: true` to receive the new messages at the
+- In the sweep, send `webhookUrl` or `webhook: true` to receive the new messages at the
   webhook. See the next section.
 - To send what was already stored to the webhook, use
   `POST /api/v1/history/sync`: it resends the stored history in the
@@ -312,8 +312,8 @@ events. In the webhook they are suppressed, with two exceptions:
 
 ## Receive the messages through the webhook
 
-With `webhook: true`, each page the phone returns becomes one or more POSTs to
-your webhook, in the `history.on_demand.messages` event.
+With `webhookUrl` or `webhook: true`, each page the phone returns becomes one
+or more POSTs to your webhook, in the `history.on_demand.messages` event.
 
 ```bash
 curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
@@ -322,7 +322,6 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
   -d '{
     "sessionId": "my-session",
     "maxChats": 50,
-    "webhook": true,
     "webhookUrl": "https://your.webhook.com/history"
   }'
 ```
@@ -331,14 +330,20 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
 
 | Request | Destination |
 |---------|-------------|
-| `webhook: true` with `webhookUrl` | The given URL. |
-| `webhook: true` without `webhookUrl` | The URL that receives `messages.received` in the session. |
-| `webhook: true` without `webhookUrl` and without `messages.received` configured | The route answers `400` and the sweep doesn't start. |
+| `webhookUrl` (with or without `webhook: true`) | The given URL. |
+| `webhook: true`, without `webhookUrl` | The URL that receives `messages.received` in the session. |
+| `webhook: true`, without `webhookUrl` and without `messages.received` configured | The route answers `400` and the sweep doesn't start. |
+| Neither | Nothing goes to the webhook (default behavior). |
+
+`webhookUrl` must be `http` or `https` and point to a public address: private
+or reserved network addresses are refused. It is checked again before each
+delivery.
 
 <Warning>
   `history.on_demand.messages` **is not a subscribable event**: it doesn't
   show up in the webhook configuration and can't be turned on there. It is
-  only sent for requests made with `webhook: true`, and only for that request.
+  only sent for requests made with `webhookUrl` or `webhook: true`, and only
+  for that request.
 </Warning>
 
 ### What arrives
@@ -351,54 +356,40 @@ up to **100 messages from one chat**:
 {
   "event": "history.on_demand.messages",
   "sessionId": "my-session",
-  "timestamp": "2026-12-02T14:03:12.481Z",
-  "traceId": "9b2e4f0c7d1a4e8b9c3f5a6d7e8f9012",
+  "timestamp": "2026-12-02T12:00:00.000Z",
+  "traceId": "4f9c0d7e2b1a4c3d8e7f6a5b4c3d2e1f",
   "data": {
-    "requestId": "3f6c1d2e-9a4b-4c8d-b7e1-5a2f0c9d8e71",
-    "batchId": "a41f0c9e2b7d5e3f8c1a6b90",
-    "chunkId": "3EB0C1A2B3C4D5E6F7A8",
-    "chat": "5511999999999@s.whatsapp.net",
+    "requestId": "8f0c2b7e-1111-4a2b-9c3d-000000000001",
+    "batchId": "4be2c0f1a9d3e8b7c6a5f4e3",
+    "chunkId": "3EB0C431FB2E5D7A9F10",
+    "chat": "5511900000002@s.whatsapp.net",
     "count": 2,
     "messages": [
       {
-        "id": "3EB0A1B2C3D4E5F60718",
-        "from": {
-          "jid": "5511999999999@s.whatsapp.net",
-          "lid": "100000000000000@lid",
-          "name": "Maria"
-        },
-        "to": {
-          "jid": "5511888888888@s.whatsapp.net",
-          "name": ""
-        },
+        "id": "3EB0A1B2C3D4E5F60001",
+        "from": { "jid": "5511900000002@s.whatsapp.net", "lid": "180000000000002@lid", "name": "Maria" },
+        "to": { "jid": "5511900000001@s.whatsapp.net", "name": "" },
         "type": "text",
         "fromMe": false,
-        "message": "Hi, how are you?",
+        "message": "hi, how are you?",
         "is_group": false,
         "from_name": "Maria",
         "media_url": null,
-        "timestamp": 1701426000000,
+        "timestamp": 1700000000000,
         "group_name": "",
         "media_data": {}
       },
       {
-        "id": "3EB0F9E8D7C6B5A40312",
-        "from": {
-          "jid": "5511888888888@s.whatsapp.net",
-          "name": ""
-        },
-        "to": {
-          "jid": "5511999999999@s.whatsapp.net",
-          "lid": "100000000000000@lid",
-          "name": "Maria"
-        },
+        "id": "3EB0A1B2C3D4E5F60002",
+        "from": { "jid": "5511900000001@s.whatsapp.net", "name": "" },
+        "to": { "jid": "5511900000002@s.whatsapp.net", "lid": "180000000000002@lid", "name": "Maria" },
         "type": "text",
         "fromMe": true,
-        "message": "All good!",
+        "message": "all good!",
         "is_group": false,
         "from_name": "",
         "media_url": null,
-        "timestamp": 1701426060000,
+        "timestamp": 1700000060000,
         "group_name": "",
         "media_data": {}
       }
@@ -432,14 +423,43 @@ up to **100 messages from one chat**:
 <ResponseField name="messages" type="object[]" required>
   The messages, each in the same format as the `data` of
   [`messages.received`](/en/whatsapp/webhooks/messages-received): `id`, `from`
-  and `to` (with `jid`, `name` and, when known, `lid`), `type`, `fromMe`,
-  `message`, `timestamp` in milliseconds and the other fields.
+  and `to`, `type`, `fromMe`, `message`, `timestamp` in milliseconds and the
+  other fields.
 </ResponseField>
+
+In `from` and `to`, `jid` is the phone number (`@s.whatsapp.net`), `name` comes
+from the contact, and `lid` shows up only when it is known, as in the live
+event:
+
+- **1:1 chat:** the contact is in `from` for received messages and in `to` for
+  messages sent from the phone, with their `lid`. The connection's number is on
+  the other side, without `lid`.
+- **Group:** `to` is the group (a `jid` ending in `@g.us` and the group name).
+  When the sender's phone number can't be found, `from.jid` carries the `@lid`,
+  as in the live event.
+
+Group message inside `messages`:
+
+```json
+{
+  "id": "3EB0A1B2C3D4E5F60003",
+  "from": { "jid": "5511900000003@s.whatsapp.net", "lid": "180000000000003@lid", "name": "João" },
+  "to": { "jid": "120363000000000001@g.us", "name": "Team" },
+  "type": "text",
+  "fromMe": false,
+  "message": "good morning",
+  "is_group": true,
+  "from_name": "João",
+  "media_url": null,
+  "timestamp": 1700000120000,
+  "group_name": "Team",
+  "media_data": {}
+}
+```
 
 <Note>
   **No media.** History media is not stored: `media_url` is `null` and
-  `media_data` has no file to download. Technical messages (protocol, or empty
-  text) are left out of the batch.
+  `media_data` has no file to download.
 </Note>
 
 ### Delivery, retry and duplicates
@@ -449,6 +469,8 @@ up to **100 messages from one chat**:
 - If your server doesn't answer `2xx`, the batch is resent with exponential
   backoff (5 s, 10 s, 20 s, 40 s, 80 s), in up to **6 attempts**. After that,
   the batch is dropped.
+- If `webhookUrl` starts pointing to a blocked address (for example, after a
+  DNS change), the batch is dropped right away, with no more attempts.
 - D-API never builds the same batch twice. But a retry can arrive after you
   have processed the batch (for example, if your response got lost). **Use the
   `batchId` to ignore repeats**, or the `id` of each message.
@@ -487,12 +509,13 @@ up to **100 messages from one chat**:
     The start of the sweep wasn't confirmed in time. Try again, or use
     `?async=true` and follow it through the `command.result` webhook.
   </Accordion>
-  <Accordion title="Error 400 when sending webhook: true">
-    There is nowhere to deliver: the request came without `webhookUrl` and the
-    session doesn't have the `messages.received` event enabled in the webhook.
-    Pass `webhookUrl` or configure `messages.received`.
+  <Accordion title="Error 400 when asking for webhook delivery">
+    With `webhook: true`, the request came without `webhookUrl` and the session
+    doesn't have the `messages.received` event enabled in the webhook: pass
+    `webhookUrl` or configure `messages.received`. With `webhookUrl`, the URL
+    was refused: use `http` or `https` and a public address.
   </Accordion>
-  <Accordion title="I sent webhook: true, but no POST arrived">
+  <Accordion title="I asked for webhook delivery, but no POST arrived">
     Only new messages are delivered. If the phone answered empty, or only with
     messages D-API already had, there is no batch to send.
   </Accordion>
