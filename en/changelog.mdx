@@ -8,6 +8,28 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 2, 2026" description="On-demand history at the webhook" tags={["WhatsApp", "API", "Webhooks"]}>
+  `POST /api/v1/history/full-sync` accepts `webhook: true` to deliver the
+  **new** messages fetched by the sweep to the webhook, in the
+  `history.on_demand.messages` event, in batches of up to 100 per chat. They go
+  to `webhookUrl`, if given, or to the session's `messages.received` URL; with
+  neither, the route answers `400`.
+
+  The event is not subscribable in the webhook configuration: it only arrives
+  for the request that came with `webhook: true`. The route's response now
+  returns `requestId`, which comes back in every batch. Details in
+  [Sync the history](/en/whatsapp/guias/sincronizar-historico#receive-the-messages-through-the-webhook).
+
+  ```json POST /api/v1/history/full-sync
+  {
+    "sessionId": "my-session",
+    "maxChats": 50,
+    "webhook": true,
+    "webhookUrl": "https://your.webhook.com/history"
+  }
+  ```
+</Update>
+
 <Update label="Dec 1, 2026" description="On-demand history" tags={["WhatsApp", "API"]}>
   `POST /api/v1/history/full-sync` now fetches messages older than the ones
   already stored: for each chat, it asks the phone for the messages before the

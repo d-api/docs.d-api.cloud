@@ -23,6 +23,7 @@ process.
 | `history.messages.sent` | Converted to `messages.received` with `fromMe: true` (recent ones only, < 5 min) | Yes (keeps the original name) |
 | `history_sync` | Yes | Yes |
 | `history_sync.progress` | Yes, if enabled (off by default) | Yes, if enabled (off by default) |
+| `history.on_demand.messages` | Only for on-demand history requests made with `webhook: true` (not subscribable) | No |
 | `appstate.agent.update` | Yes | Yes |
 
 ## `history.message.upsert` and `history.message.received`
@@ -218,9 +219,11 @@ stored message are left out.
 | `cancel` | `false` | Stops the sweep in progress. |
 
 The sweep runs in the background. The response only confirms the start
-(`data.status: "started"`). The messages arrive as `history.message.*` events,
-which are **not delivered to the webhook**: to receive them, configure
-RabbitMQ.
+(`data.status: "started"`) and returns the request's `requestId`. The messages
+arrive as `history.message.*` events, which are **not delivered to the
+webhook**. To receive them at the webhook, send `webhook: true`: the new
+messages arrive in the
+[`history.on_demand.messages`](#history-on_demand-messages) event.
 
 <Note>
   The cap per chat is `maxPagesPerChat` × `count` (default 20 × 50 = 1,000
@@ -243,6 +246,90 @@ Only one sweep runs per session. A second call returns `409`; send
 come back with the matching HTTP status: `400` (no chat with a stored message,
 or an invalid parameter), `404` (session not found), `409`, `502` (session
 failure) and `504` (the session did not answer in time).
+
+## `history.on_demand.messages`
+
+Delivers to the webhook the **new** messages fetched by an on-demand history
+request. Full guide in
+[Sync the history](/en/whatsapp/guias/sincronizar-historico#receive-the-messages-through-the-webhook).
+
+<Warning>
+  **Not subscribable.** The event doesn't exist in the webhook configuration
+  (`webhook-config`) and can't be turned on there. It is only sent when the
+  `POST /api/v1/history/full-sync` request itself comes with `webhook: true`,
+  and only for that request.
+</Warning>
+
+Destination: the request's `webhookUrl` or, without it, the URL that receives
+`messages.received` in the session. With neither, the route answers `400`.
+
+```json
+{
+  "event": "history.on_demand.messages",
+  "sessionId": "my-session",
+  "timestamp": "2026-12-02T14:03:12.481Z",
+  "traceId": "9b2e4f0c7d1a4e8b9c3f5a6d7e8f9012",
+  "data": {
+    "requestId": "3f6c1d2e-9a4b-4c8d-b7e1-5a2f0c9d8e71",
+    "batchId": "a41f0c9e2b7d5e3f8c1a6b90",
+    "chunkId": "3EB0C1A2B3C4D5E6F7A8",
+    "chat": "5511999999999@s.whatsapp.net",
+    "count": 1,
+    "messages": [
+      {
+        "id": "3EB0A1B2C3D4E5F60718",
+        "from": {
+          "jid": "5511999999999@s.whatsapp.net",
+          "lid": "100000000000000@lid",
+          "name": "Maria"
+        },
+        "to": {
+          "jid": "5511888888888@s.whatsapp.net",
+          "name": ""
+        },
+        "type": "text",
+        "fromMe": false,
+        "message": "Hi, how are you?",
+        "is_group": false,
+        "from_name": "Maria",
+        "media_url": null,
+        "timestamp": 1701426000000,
+        "group_name": "",
+        "media_data": {}
+      }
+    ]
+  }
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  `requestId` returned by the call that requested the history.
+</ResponseField>
+
+<ResponseField name="batchId" type="string" required>
+  Batch id. A retry carries the same `batchId`: use it to ignore repeats.
+</ResponseField>
+
+<ResponseField name="chunkId" type="string" required>
+  Id of the phone's answer that produced the batch.
+</ResponseField>
+
+<ResponseField name="chat" type="string" required>
+  Chat JID.
+</ResponseField>
+
+<ResponseField name="count" type="number" required>
+  Number of messages in `messages`.
+</ResponseField>
+
+<ResponseField name="messages" type="object[]" required>
+  Up to 100 messages from the chat, each in the format of the `data` of
+  [`messages.received`](/en/whatsapp/webhooks/messages-received). No media:
+  history media is not stored.
+</ResponseField>
+
+Answer `2xx` within 30 seconds. Without `2xx`, the batch is resent with
+exponential backoff, in up to 6 attempts.
 
 ## `appstate.agent.update`
 
