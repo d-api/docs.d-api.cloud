@@ -1,0 +1,357 @@
+---
+title: "Sincronizar o histórico"
+description: "Como o histórico chega no pareamento, como buscar mensagens mais antigas sob demanda e como acompanhar o resultado."
+---
+
+O histórico de uma conexão chega em dois momentos: no **pareamento**, quando o
+celular envia o que tem, e depois, **sob demanda**, quando você pede mensagens
+mais antigas de cada conversa. Este guia mostra o que esperar de cada um, como
+rodar a varredura completa e o que fazer quando algo não volta.
+
+<Note>
+  Tudo aqui vale só para conexões **não oficiais**. A API Oficial (Cloud API)
+  não tem histórico do aparelho.
+</Note>
+
+## Como o histórico chega no pareamento
+
+Ao parear, a D-API pede ao WhatsApp o maior histórico possível. O celular
+responde em fases, nesta ordem:
+
+| Fase | O que traz |
+|------|------------|
+| `INITIAL_BOOTSTRAP` | As conversas mais recentes, com poucas mensagens cada, para a conexão ficar usável logo. |
+| `RECENT` | Mais mensagens das conversas recentes. |
+| `FULL` | O restante que o celular aceita enviar, em vários blocos. |
+
+Você acompanha as fases pelo evento
+`history_sync.progress` (opcional) e pelo resumo `history_sync`, descritos em
+[Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao).
+
+### Limites do pareamento
+
+- **O WhatsApp decide quanto manda.** Na importação, o celular costuma enviar
+  só as **cerca de 400 conversas mais recentes**. Conversas mais antigas que
+  isso não chegam.
+- **O teto é o aparelho.** Só vem o que o celular ainda guarda. Mensagem
+  apagada do celular, ou que ele nunca baixou, não volta por nenhum caminho.
+- **Mídia do histórico não é gravada.** As mensagens chegam com o texto e os
+  metadados, sem o arquivo.
+- **O histórico não sai no webhook por padrão.** Os eventos `history.message.*`
+  são suprimidos no webhook para não gerar uma enxurrada de chamadas. Veja
+  [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao#resumo-de-entrega)
+  e, mais abaixo, [como receber as mensagens trazidas](#como-verificar-o-resultado).
+
+<Warning>
+  No **WhatsApp pessoal**, o histórico completo do pareamento não pode ser
+  pedido de novo sem parear outra vez. O caminho para ir além dele é o
+  histórico **sob demanda**, conversa por conversa.
+</Warning>
+
+## Histórico sob demanda
+
+O histórico sob demanda pede ao celular as mensagens **anteriores à mais antiga
+que a D-API já tem** de uma conversa. Cada pedido funciona assim:
+
+1. A D-API pega a mensagem mais antiga gravada da conversa e a usa como
+   **âncora**.
+2. Pede ao celular um bloco de mensagens anteriores a ela (o WhatsApp
+   recomenda 50 por pedido; a D-API aceita até 100).
+3. O celular responde de forma **assíncrona**, normalmente em cerca de
+   **2 segundos**. As mensagens entram pelo mesmo caminho do pareamento
+   (eventos `history.message.*`) e são gravadas.
+4. A mensagem mais antiga do bloco vira a nova âncora, e o próximo pedido
+   volta mais um bloco.
+
+Isso se repete **até o celular devolver vazio**, o que significa que não há
+mais histórico para aquela conversa.
+
+<Warning>
+  - O **celular precisa estar online**. O pedido vai para o próprio aparelho, e
+    a resposta é dele: sem garantia de que venha, nem de que venha completa.
+  - A âncora vem do banco. **Conversa sem nenhuma mensagem gravada fica de
+    fora**: o sob demanda só estende conversas que já existem na D-API.
+</Warning>
+
+A D-API faz essa paginação por você com a **varredura de histórico**
+([`POST /api/v1/history/full-sync`](/api-reference/histórico/varredura-de-histórico-sob-demanda)),
+para uma conversa ou para muitas.
+
+### Uma conversa
+
+Passe o JID da conversa em `chats`. A varredura volta página por página até
+vir vazio ou até `maxPagesPerChat`.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "chats": ["5511999999999@s.whatsapp.net"],
+    "count": 50,
+    "maxPagesPerChat": 40
+  }'
+```
+
+Grupos usam o JID do grupo, por exemplo `120363000000000000@g.us`. Conversas
+indexadas pelo celular por LID são resolvidas automaticamente: se a forma por
+telefone vier vazia, a D-API tenta a outra.
+
+## Varredura completa (full-sync)
+
+Sem `chats`, a varredura passa pelas conversas com **mensagem mais recente**
+primeiro, até `maxChats`.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "maxChats": 50,
+    "count": 50,
+    "maxPagesPerChat": 10
+  }'
+```
+
+A resposta só confirma o início. A varredura roda em background:
+
+```json
+{
+  "success": true,
+  "commandId": "8f14e45f-ceea-467a-9b1c-2f4d9d6a1c10",
+  "sessionId": "minha-sessao",
+  "data": {
+    "status": "started",
+    "chats": 50,
+    "count": 50,
+    "max_pages_per_chat": 10,
+    "interval_ms": 3000
+  },
+  "timestamp": "2026-12-01T14:00:00.000Z"
+}
+```
+
+`data.chats` diz quantas conversas **entraram** na varredura. Pode ser menor
+que o pedido: conversas sem mensagem gravada ficam de fora.
+
+### Parâmetros
+
+<ParamField body="sessionId" type="string" required>
+  Id da sessão.
+</ParamField>
+
+<ParamField body="chats" type="string[]">
+  JIDs das conversas a varrer. Sem ele, entram as `maxChats` conversas com
+  mensagem mais recente. Com ele, a ordem de processamento não é garantida.
+</ParamField>
+
+<ParamField body="maxChats" type="integer" default="200">
+  Quantas conversas varrer, de 1 a 1000. Também limita `chats`.
+</ParamField>
+
+<ParamField body="count" type="integer" default="50">
+  Mensagens pedidas por página, de 1 a 100.
+</ParamField>
+
+<ParamField body="maxPagesPerChat" type="integer" default="20">
+  Páginas por conversa, de 1 a 200. A conversa para antes se o celular
+  devolver vazio.
+</ParamField>
+
+<ParamField body="intervalMs" type="integer" default="3000">
+  Intervalo entre pedidos ao celular, de 1000 a 60000 ms.
+</ParamField>
+
+<ParamField body="requestFull" type="boolean" default="false">
+  Também pede o histórico completo de novo. Só WhatsApp Business. Veja a
+  seção sobre `requestFull` abaixo.
+</ParamField>
+
+<ParamField body="days" type="integer" default="3650">
+  Dias de histórico pedidos no `requestFull`, de 1 a 3650.
+</ParamField>
+
+<ParamField body="cancel" type="boolean" default="false">
+  Interrompe a varredura em andamento. Os demais campos são ignorados.
+</ParamField>
+
+### Teto por conversa
+
+Cada conversa traz no máximo **`maxPagesPerChat` × `count`** mensagens além do
+que já estava gravado. Com o padrão, 20 × 50 = **1.000 mensagens**. Para ir
+mais longe numa conversa, aumente `maxPagesPerChat` (até 200 × 100 = 20.000)
+ou rode a varredura de novo: ela recomeça da nova mensagem mais antiga.
+
+### Tempo estimado
+
+Cada página espera `intervalMs` e depois a resposta do celular (cerca de 2 s).
+No pior caso, quando nenhuma conversa acaba antes do teto:
+
+```text
+tempo máximo ≈ conversas × maxPagesPerChat × (intervalMs + 2 s)
+```
+
+| Cenário | Conta | Pior caso |
+|---------|-------|-----------|
+| 50 conversas, 10 páginas, 3 s | 50 × 10 × 5 s | ≈ 42 min |
+| Padrão: 200 conversas, 20 páginas, 3 s | 200 × 20 × 5 s | ≈ 5 h 30 min |
+| 1 conversa, 40 páginas, 3 s | 1 × 40 × 5 s | ≈ 3 min 20 s |
+
+Na prática termina antes: a maioria das conversas devolve vazio bem antes do
+teto de páginas.
+
+### Acompanhar e cancelar
+
+- **Resultado:** acompanhe as mensagens gravadas por conversa (veja
+  [Como verificar o resultado](#como-verificar-o-resultado)). No RabbitMQ, as
+  mensagens chegam pelos eventos `history.message.*` à medida que cada página
+  volta.
+- **Uma por vez:** só uma varredura roda por sessão. Enquanto ela roda, uma
+  nova chamada responde `409`.
+- **Cancelar:** envie `cancel: true`. A resposta traz `data.status`
+  `cancelled` (havia uma varredura e ela parou) ou `not_running` (não havia
+  nenhuma rodando).
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "sessionId": "minha-sessao", "cancel": true }'
+```
+
+<Tip>
+  A rota aceita `?async=true`. A resposta volta na hora como comando enfileirado,
+  e o resultado do início chega pelo webhook `command.result`. Veja
+  [Comandos assíncronos](/whatsapp/comandos-assincronos).
+</Tip>
+
+## `requestFull`: histórico completo de novo
+
+`requestFull: true` envia, além da varredura, um pedido
+`FULL_HISTORY_SYNC_ON_DEMAND`: o celular reenvia o histórico completo, como no
+pareamento.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "sessionId": "minha-sessao", "requestFull": true, "days": 365 }'
+```
+
+<Warning>
+  - **Só WhatsApp Business.** No WhatsApp pessoal, o celular recusa com
+    `ERROR_REQUEST_ON_NON_SMB_PRIMARY` e nada chega. A API responde `200`
+    mesmo assim, porque o pedido foi enviado: a recusa vem depois, do
+    aparelho.
+  - Quando aceito, o volume é grande: chega um `FULL` inteiro de novo, com
+    muitas mensagens que já estavam gravadas.
+</Warning>
+
+A resposta traz `data.full_request_id` com o id do pedido. `requestFull` funciona
+mesmo sem nenhuma conversa gravada para servir de âncora.
+
+## Boas práticas e limites
+
+- **Mantenha o ritmo.** O padrão de 3 s entre pedidos é seguro. Intervalos
+  curtos não aceleram o celular e aumentam a chance de ele parar de responder.
+- **Não dispare em massa.** Rode uma varredura por conexão e espere terminar.
+  Evite disparar em todas as conexões da conta ao mesmo tempo.
+- **Conexões grandes, em rodadas.** Comece pelas conversas que importam (com
+  `chats`) ou por um `maxChats` pequeno, confira o resultado e depois amplie.
+  Cada rodada recomeça da mensagem mais antiga já gravada, então rodar de novo
+  não repete o que já veio.
+- **Resposta vazia é o fim.** Vazio significa que o celular não tem nada antes
+  da âncora (ou não achou a âncora). Pedir de novo não muda o resultado.
+- **O sob demanda não descobre conversas.** Ele só volta no tempo em conversas
+  que a D-API já tem. Uma conversa que nunca veio na importação não pode ser
+  trazida por ele.
+- **Celular offline interrompe tudo.** Após 3 pedidos seguidos sem resposta, a
+  varredura para inteira, para não acumular pedidos no aparelho.
+
+## Como verificar o resultado
+
+- **Painel:** abra a conversa no [painel](https://app.d-api.cloud) e role até o
+  início. As mensagens trazidas aparecem na ordem cronológica.
+- **API:** liste as mensagens da conversa em ordem crescente e veja a mais
+  antiga:
+
+```bash
+curl "https://api.d-api.cloud/api/v1/chats/5511999999999@s.whatsapp.net/messages?sessionId=minha-sessao&sort_order=asc&limit=10" \
+  -H "Authorization: SUA_API_KEY"
+```
+
+Compare com a mais antiga antes da varredura. Se ela não mudou, o celular
+devolveu vazio para essa conversa.
+
+### Receber as mensagens trazidas
+
+Hoje, as mensagens do histórico (pareamento e sob demanda) chegam por
+**RabbitMQ**, nos eventos `history.message.*`. No webhook, elas são suprimidas.
+
+Para mandar ao webhook o que já foi gravado, use
+`POST /api/v1/history/sync`: ele reenvia o histórico armazenado no formato de
+`messages.received`, com filtro por período (`where.messageTimestamp`).
+
+### Receber pelo webhook durante a varredura (em breve)
+
+<Info>
+  **Em breve.** A varredura vai aceitar `webhook: true` para entregar as
+  mensagens trazidas no webhook, por um evento opcional, desligado por padrão.
+  Esta seção será completada com o nome do evento, o payload e a forma de
+  ativar quando o recurso for liberado.
+</Info>
+
+```json POST /api/v1/history/full-sync
+{
+  "sessionId": "minha-sessao",
+  "maxChats": 50,
+  "webhook": true
+}
+```
+
+## Perguntas frequentes
+
+<AccordionGroup>
+  <Accordion title="A varredura começou, mas nada novo apareceu">
+    Para cada conversa, o celular pode devolver vazio: ele não tem nada antes
+    da mensagem mais antiga gravada. Confira a mais antiga de algumas conversas
+    pela API. Se não mudou, aquele é o limite do aparelho.
+  </Accordion>
+  <Accordion title="O celular estava offline">
+    Os pedidos ficam sem resposta. Uma conversa sem resposta é pulada, e após 3
+    pedidos seguidos sem resposta a varredura para inteira. Deixe o celular
+    online, com internet e o WhatsApp aberto, e rode a varredura de novo: ela
+    continua de onde parou, a partir da mensagem mais antiga gravada.
+  </Accordion>
+  <Accordion title="Erro 400: No stored messages to anchor the history request">
+    Nenhuma das conversas pedidas tem mensagem gravada para servir de âncora.
+    O sob demanda só estende conversas que já existem. Confira os JIDs em
+    `chats`.
+  </Accordion>
+  <Accordion title="Erro 409: already running ou not connected">
+    Já existe uma varredura rodando nesta sessão (envie `cancel: true` para
+    pará-la) ou a sessão não está conectada.
+  </Accordion>
+  <Accordion title="Erro: no handler registered for command type: history_full_sync">
+    A conexão ainda roda uma versão anterior, sem o histórico sob demanda. Fale
+    com o [suporte](https://wa.me/5551920018823) para atualizá-la.
+  </Accordion>
+  <Accordion title="Erro 504: a sessão não respondeu a tempo">
+    O início da varredura não confirmou dentro do prazo. Tente de novo ou use
+    `?async=true` e acompanhe pelo webhook `command.result`.
+  </Accordion>
+  <Accordion title="As mensagens vieram sem imagem, áudio ou documento">
+    É esperado: a mídia do histórico não é gravada. Só o texto e os metadados
+    chegam.
+  </Accordion>
+  <Accordion title="Uma conversa antiga não aparece de jeito nenhum">
+    Se ela não veio na importação do pareamento, o sob demanda não consegue
+    trazê-la: ele precisa de uma mensagem gravada da conversa para começar.
+  </Accordion>
+  <Accordion title="Posso pedir o histórico completo de novo no WhatsApp pessoal?">
+    Não sem parear de novo. `requestFull` só é aceito em WhatsApp Business; no
+    pessoal, o celular recusa com `ERROR_REQUEST_ON_NON_SMB_PRIMARY`.
+  </Accordion>
+</AccordionGroup>
