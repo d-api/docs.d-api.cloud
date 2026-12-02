@@ -1,22 +1,64 @@
 ---
 title: "Sync the history"
-description: "How history arrives at pairing, how to fetch older messages on demand, and how to check the result."
+description: "How to bring the history in when connecting, send it to your webhook and, when something is missing, fetch older messages on demand."
 ---
 
-A connection's history arrives at two moments: at **pairing**, when the phone
-sends what it has, and later, **on demand**, when you ask for older messages of
-each chat. This guide shows what to expect from each one, how to run the full
-sweep, and what to do when nothing comes back.
+A connection's history has a main path and a complement:
+
+1. **Traditional path.** When connecting, the phone sends the history and D-API
+   stores it. Then you call `POST /api/v1/history/sync` to receive those
+   messages at your webhook.
+2. **Complement: on demand.** If something is missing (chats with few
+   messages, older periods), you ask the phone for the messages before the
+   ones D-API already has, chat by chat.
 
 <Note>
   Everything here applies only to **unofficial** connections. The Official API
   (Cloud API) has no device history.
 </Note>
 
-## How history arrives at pairing
+## Which path to use
+
+```mermaid
+flowchart TD
+  A["Create the session with historySync: true"] --> B["Connect (QR or code)"]
+  B --> C["Automatic history:<br/>INITIAL_BOOTSTRAP → RECENT → FULL<br/>stored in D-API"]
+  C --> D["POST /history/sync<br/>resends what was stored<br/>as messages.received"]
+  D --> E{"History missing?"}
+  E -- "No" --> F["Done: carry on with live events"]
+  E -- "Yes" --> G["POST /history/full-sync<br/>with webhookUrl or webhook: true"]
+  G --> H["New messages arrive in<br/>history.on_demand.messages"]
+```
+
+| Situation | Use |
+|-----------|-----|
+| New connection, I want the history in my system | `historySync: true` at creation + `POST /api/v1/history/sync` |
+| I want to resend to the webhook a period already in D-API | `POST /api/v1/history/sync` with `where.messageTimestamp` |
+| A chat came with few messages, or I want to go further back | `POST /api/v1/history/full-sync` (on demand) |
+| The chat never showed up in D-API | Neither: on-demand only extends chats that already exist |
+
+## Traditional path
+
+### 1. Connect with history turned on
+
+Pairing history only comes if the session is created with
+`historySync: true` (the default is `false`). The option applies **at
+creation**, before pairing: see
+[Create a session](/en/api-reference/endpoints/criar-sessao).
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/sessions \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "type": "unofficial",
+    "historySync": true
+  }'
+```
 
 When pairing, D-API asks WhatsApp for the largest history possible. The phone
-answers in phases, in this order:
+answers in phases, in this order, and D-API stores each one:
 
 | Phase | What it brings |
 |-------|----------------|
@@ -26,9 +68,10 @@ answers in phases, in this order:
 
 You can follow the phases through the optional `history_sync.progress` event
 and the `history_sync` summary, both described in
-[History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao).
+[History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao). Wait for
+the `FULL` phase to reach 100% before the next step.
 
-### Pairing limits
+#### Pairing limits
 
 - **WhatsApp decides how much it sends.** On import, the phone sends only the
   most recent chats (in one observed case, 400). Chats that have been idle for
@@ -38,22 +81,143 @@ and the `history_sync` summary, both described in
   back through any path.
 - **History media is not stored.** Messages arrive with text and metadata,
   without the file.
-- **History is not sent to the webhook by default.** The `history.message.*`
-  events are suppressed in the webhook to avoid a flood of calls. See
-  [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao#delivery-summary).
-  Messages fetched **on demand** can reach the webhook if you ask: see
-  [Receive the messages through the webhook](#receive-the-messages-through-the-webhook).
+- **History doesn't reach the webhook on its own.** The `history.message.*`
+  events are suppressed in the webhook to avoid a flood of calls (see
+  [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao#delivery-summary)).
+  To receive it, use step 2.
 
 <Warning>
   On **personal WhatsApp**, the full pairing history can't be requested again
-  without pairing again. The way past it is the **on-demand** history, chat by
-  chat.
+  without pairing again. To go beyond it, use
+  [on-demand history](#complement-on-demand-history).
 </Warning>
 
-## On-demand history
+### 2. Receive the history at the webhook (`/history/sync`)
 
-On-demand history asks the phone for the messages **older than the oldest one
-D-API already has** in a chat. Each request works like this:
+`POST /api/v1/history/sync` resends to your webhook the messages D-API **has
+already stored** for the session, one call per message, in the same
+[`messages.received`](/en/whatsapp/webhooks/messages-received) event as live
+messages.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/sync \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "where": {
+      "messageTimestamp": { "gte": 1735689600, "lte": 1764547200 },
+      "isGroup": false
+    },
+    "delivery": { "maxRps": 50 }
+  }'
+```
+
+<ParamField body="sessionId" type="string" required>
+  Session id.
+</ParamField>
+
+<ParamField body="where.messageTimestamp.gte" type="number">
+  Only messages from this moment on. Unix in seconds or milliseconds.
+</ParamField>
+
+<ParamField body="where.messageTimestamp.lte" type="number">
+  Only messages up to this moment. Unix in seconds or milliseconds.
+</ParamField>
+
+<ParamField body="where.isGroup" type="boolean">
+  `true` for groups only, `false` for 1:1 chats only. Without it, both.
+</ParamField>
+
+<ParamField body="webhookUrl" type="string">
+  `http` or `https` URL that receives the messages. Without it, D-API uses the
+  session's webhook: in per-event mode, the `messages.received` URL; in single
+  mode, the configured URL. Required if the session has no webhook.
+</ParamField>
+
+<ParamField body="delivery.maxRps" type="integer" default="100">
+  Maximum calls per second to your webhook, from 1 to 500. The limit applies to
+  all of the account's resends to the same destination combined.
+</ParamField>
+
+The response confirms the scheduling and tells how many messages will go out:
+
+```json
+{
+  "messages": { "total": 18172, "pages": 19, "currentPage": 1, "records": [] },
+  "syncing": true,
+  "syncJobId": 4821
+}
+```
+
+- `total` is the number of messages matching the filter. With `total: 0`,
+  nothing is sent and `syncing` is `false`.
+- Only one resend runs per session. If one is already running, the response
+  returns its `syncJobId` and a `message` with the progress, without opening
+  another.
+
+Track progress with `GET /api/v1/history/sync/{sessionId}/status`:
+
+```bash
+curl https://api.d-api.cloud/api/v1/history/sync/my-session/status \
+  -H "Authorization: YOUR_API_KEY"
+```
+
+```json
+{
+  "found": true,
+  "syncJobId": 4821,
+  "status": "processing",
+  "progress": {
+    "currentPage": 7,
+    "totalPages": 19,
+    "totalMessages": 18172,
+    "processedMessages": 6950,
+    "failedPages": 0,
+    "percent": 37
+  },
+  "delivery": { "maxRps": 50 },
+  "errors": []
+}
+```
+
+`status` goes from `pending` to `processing` and ends in `completed` or
+`failed`.
+
+#### How messages arrive
+
+- **One call per message**, in the `messages.received` event, with the same
+  `data` as the live event (`id`, `from`, `to`, `type`, `fromMe`, `message`,
+  `timestamp` in milliseconds…). The `User-Agent` is `D-API-History-Sync/1.0`.
+- **Newest to oldest**, in pages of 1,000 messages.
+- **No resend marker.** The payload is the same as live: use the message `id`
+  so you don't store twice what you already received.
+- **Media** only goes when the message has a stored `media_url`. Pairing
+  messages arrive without media.
+- Protocol messages and empty text messages are left out.
+- **Pace:** calls are spaced to respect `delivery.maxRps`. To estimate the
+  duration, divide `total` by `maxRps` (18,172 ÷ 50 ≈ 6 min).
+- **Retry:** answer `2xx` within 30 seconds. Without `2xx`, the message is
+  resent in up to 3 attempts, with exponential backoff starting at 2 s.
+- **Slow webhook:** if most calls take longer than 20 seconds, the resend is
+  stopped and its status becomes `failed`. Speed up your endpoint (answer
+  before processing) and fire it again.
+
+<Tip>
+  Resend by period (`where.messageTimestamp`) on large accounts: it's easier to
+  track and to repeat only the part that failed.
+</Tip>
+
+## Complement: on-demand history
+
+Use it when the traditional path didn't bring everything. On-demand asks the
+phone for the messages **older than the oldest one D-API already has** in a
+chat, and can deliver the new messages straight to your webhook
+([`history.on_demand.messages`](#receive-the-messages-through-the-webhook)).
+
+### How it works
+
+Each request works like this:
 
 1. D-API takes the oldest stored message of the chat and uses it as the
    **anchor**.
@@ -80,7 +244,7 @@ D-API does this paging for you with the **history sweep**
 (`POST /api/v1/history/full-sync`, under History in the API reference), for one
 chat or for many.
 
-### One chat
+#### One chat
 
 Pass the chat JID in `chats`. The sweep goes back page by page until it comes
 back empty or until `maxPagesPerChat`.
@@ -101,7 +265,7 @@ Groups use the group JID, for example `120363000000000000@g.us`. Chats the
 phone indexes by LID are resolved automatically: if the phone-number form comes
 back empty, D-API tries the other one.
 
-## Full sweep (full-sync)
+### Full sweep (full-sync)
 
 Without `chats`, the sweep goes through the chats with the **most recent
 message** first, up to `maxChats`.
@@ -141,7 +305,7 @@ The response only confirms the start. The sweep runs in the background:
 requested: chats with no stored message are left out. The `requestId`
 identifies the request and comes back in every batch delivered to the webhook.
 
-### Parameters
+#### Parameters
 
 <ParamField body="sessionId" type="string" required>
   Session id.
@@ -194,14 +358,14 @@ identifies the request and comes back in every batch delivered to the webhook.
   `https` and point to a public address.
 </ParamField>
 
-### Ceiling per chat
+#### Ceiling per chat
 
 Each chat brings at most **`maxPagesPerChat` × `count`** messages beyond what
 was already stored. With the defaults, 20 × 50 = **1,000 messages**. To go
 further in a chat, raise `maxPagesPerChat` (up to 200 × 100 = 20,000) or run
 the sweep again: it restarts from the new oldest message.
 
-### Estimated time
+#### Estimated time
 
 Each page waits `intervalMs` and then the phone's answer (about 2 s). In the
 worst case, when no chat ends before the ceiling:
@@ -219,7 +383,7 @@ max time ≈ chats × maxPagesPerChat × (intervalMs + 2 s)
 In practice it finishes sooner: most chats answer empty well before the page
 ceiling.
 
-### Track and cancel
+#### Track and cancel
 
 - **Result:** follow the stored messages per chat (see
   [How to check the result](#how-to-check-the-result)). On RabbitMQ, messages
@@ -242,7 +406,7 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
   webhook. See [Async commands](/en/whatsapp/comandos-assincronos).
 </Tip>
 
-## `requestFull`: full history again
+### `requestFull`: full history again
 
 `requestFull: true` sends, in addition to the sweep, a
 `FULL_HISTORY_SYNC_ON_DEMAND` request: the phone resends the full history, as
@@ -267,7 +431,7 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
 The response has `data.full_request_id` with the request id. `requestFull`
 works even with no stored chat to serve as an anchor.
 
-## Best practices and limits
+### Best practices and limits
 
 - **Keep the pace.** The default of 3 s between requests is safe. Short
   intervals don't speed up the phone and raise the chance it stops answering.
@@ -285,7 +449,7 @@ works even with no stored chat to serve as an anchor.
 - **An offline phone stops everything.** After 3 requests in a row with no
   answer, the whole sweep stops, so requests don't pile up on the device.
 
-## How to check the result
+### How to check the result
 
 - **Dashboard:** open the chat in the [dashboard](https://app.d-api.cloud) and
   scroll to the beginning. Fetched messages show up in chronological order.
@@ -299,18 +463,17 @@ curl "https://api.d-api.cloud/api/v1/chats/5511999999999@s.whatsapp.net/messages
 Compare it with the oldest before the sweep. If it didn't change, the phone
 answered empty for that chat.
 
-### Receive the fetched messages
+#### Receive the fetched messages
 
 History messages arrive through **RabbitMQ**, in the `history.message.*`
 events. In the webhook they are suppressed, with two exceptions:
 
 - In the sweep, send `webhookUrl` or `webhook: true` to receive the new messages at the
   webhook. See the next section.
-- To send what was already stored to the webhook, use
-  `POST /api/v1/history/sync`: it resends the stored history in the
-  `messages.received` format, with a period filter (`where.messageTimestamp`).
+- After the sweep, `POST /api/v1/history/sync` also resends what was
+  stored, as in the [traditional path](#traditional-path).
 
-## Receive the messages through the webhook
+### Receive the messages through the webhook
 
 With `webhookUrl` or `webhook: true`, each page the phone returns becomes one
 or more POSTs to your webhook, in the `history.on_demand.messages` event.
@@ -326,7 +489,7 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
   }'
 ```
 
-### Where it goes
+#### Where it goes
 
 | Request | Destination |
 |---------|-------------|
@@ -346,7 +509,7 @@ delivery.
   for that request.
 </Warning>
 
-### What arrives
+#### What arrives
 
 Only **new** messages, the ones D-API didn't have yet. Messages the phone
 returns that were already stored are not resent. Each POST carries a batch of
@@ -462,7 +625,7 @@ Group message inside `messages`:
   `media_data` has no file to download.
 </Note>
 
-### Delivery, retry and duplicates
+#### Delivery, retry and duplicates
 
 - Each batch is a `POST` with `Content-Type: application/json` and
   `User-Agent: D-API-History-On-Demand/1.0`. Answer `2xx` within 30 seconds.
@@ -482,6 +645,20 @@ Group message inside `messages`:
 ## FAQ
 
 <AccordionGroup>
+  <Accordion title="I connected, but no history showed up">
+    The session was created without `historySync: true`. Pairing history only
+    comes with the option turned on at creation, before pairing. Create the
+    session with `historySync: true` and pair again.
+  </Accordion>
+  <Accordion title="/history/sync answers 400: webhookUrl required">
+    The session has no webhook configured. Pass `webhookUrl` in the body or
+    configure the session's webhook with `messages.received`.
+  </Accordion>
+  <Accordion title="The /history/sync resend ended with status failed">
+    Your webhook was too slow (most calls took longer than 20 seconds) and the
+    resend was stopped. Answer `2xx` right away and process later, lower
+    `delivery.maxRps` if needed, and fire it again, preferably by period.
+  </Accordion>
   <Accordion title="The sweep started, but nothing new showed up">
     For each chat, the phone may answer empty: it has nothing before the oldest
     stored message. Check the oldest message of a few chats through the API. If
