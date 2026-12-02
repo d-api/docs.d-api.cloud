@@ -187,6 +187,63 @@ It arrives in the [common envelope](/en/whatsapp/webhooks/visao-geral#common-env
   Order of the history chunk that triggered the event. May be `null`.
 </ResponseField>
 
+## On-demand history
+
+The pairing backfill brings only part of the history. To fetch older messages
+later, use `POST /api/v1/history/full-sync`.
+Available only on **unofficial** connections.
+
+For each chat, D-API asks the phone for the messages older than the oldest one
+already stored, page by page. The anchor comes from the database: chats with no
+stored message are left out.
+
+```json POST /api/v1/history/full-sync
+{
+  "sessionId": "my-session",
+  "maxChats": 50,
+  "count": 50,
+  "maxPagesPerChat": 10
+}
+```
+
+| Field | Default | What it does |
+|-------|---------|--------------|
+| `chats` | — | JIDs of the chats to sweep. Without it, the `maxChats` chats with the most recent message are used. |
+| `maxChats` | 200 (max 1000) | How many chats to sweep. |
+| `count` | 50 (1 to 100) | Messages per page. |
+| `maxPagesPerChat` | 20 (1 to 200) | Pages per chat. |
+| `intervalMs` | 3000 (1000 to 60000) | Interval between requests to the phone. |
+| `requestFull` | `false` | Also asks for the full history (`FULL_HISTORY_SYNC_ON_DEMAND`). See below. |
+| `days` | 3650 | Days requested with `requestFull`. |
+| `cancel` | `false` | Stops the sweep in progress. |
+
+The sweep runs in the background. The response only confirms the start
+(`data.status: "started"`). The messages arrive as `history.message.*` events,
+which are **not delivered to the webhook**: to receive them, configure
+RabbitMQ.
+
+<Note>
+  The cap per chat is `maxPagesPerChat` × `count` (default 20 × 50 = 1,000
+  messages). Each chat stops earlier if the phone returns nothing, which means
+  there is no more history for it.
+</Note>
+
+<Warning>
+  - The **phone must be online**. The answer comes from the device itself and
+    is not guaranteed: it may return fewer messages or not answer at all.
+  - On **personal WhatsApp**, the full history from pairing cannot be repeated
+    without pairing again. `requestFull` is accepted only on **WhatsApp
+    Business**; on personal WhatsApp, the phone refuses it with
+    `ERROR_REQUEST_ON_NON_SMB_PRIMARY`.
+  - History **media** is not stored: the messages arrive without the file.
+</Warning>
+
+Only one sweep runs per session. A second call returns `409`; send
+`{"sessionId": "my-session", "cancel": true}` to stop the current one. Errors
+come back with the matching HTTP status: `400` (no chat with a stored message,
+or an invalid parameter), `404` (session not found), `409`, `502` (session
+failure) and `504` (the session did not answer in time).
+
 ## `appstate.agent.update`
 
 Delivered to the webhook. Represents changes to **linked devices/agents**

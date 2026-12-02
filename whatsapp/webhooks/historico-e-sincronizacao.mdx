@@ -187,6 +187,64 @@ Chega no [envelope comum](/whatsapp/webhooks/visao-geral#envelope-comum):
   Ordem do chunk do histórico que gerou o evento. Pode vir `null`.
 </ResponseField>
 
+## Histórico sob demanda
+
+O backfill do pareamento traz só parte do histórico. Para buscar mensagens mais
+antigas depois, use
+[`POST /api/v1/history/full-sync`](/api-reference/histórico/varredura-de-histórico-sob-demanda).
+Disponível só em conexões **não oficiais**.
+
+Para cada conversa, a D-API pede ao celular as mensagens anteriores à mais
+antiga já gravada, página por página. A âncora vem do banco: conversa sem
+nenhuma mensagem gravada fica de fora.
+
+```json POST /api/v1/history/full-sync
+{
+  "sessionId": "minha-sessao",
+  "maxChats": 50,
+  "count": 50,
+  "maxPagesPerChat": 10
+}
+```
+
+| Campo | Padrão | O que faz |
+|-------|--------|-----------|
+| `chats` | — | JIDs das conversas a varrer. Sem ele, entram as `maxChats` conversas com mensagem mais recente. |
+| `maxChats` | 200 (máx. 1000) | Quantas conversas varrer. |
+| `count` | 50 (1 a 100) | Mensagens por página. |
+| `maxPagesPerChat` | 20 (1 a 200) | Páginas por conversa. |
+| `intervalMs` | 3000 (1000 a 60000) | Intervalo entre pedidos ao celular. |
+| `requestFull` | `false` | Também pede o histórico completo (`FULL_HISTORY_SYNC_ON_DEMAND`). Veja abaixo. |
+| `days` | 3650 | Dias pedidos no `requestFull`. |
+| `cancel` | `false` | Interrompe a varredura em andamento. |
+
+A varredura roda em background. A resposta só confirma o início
+(`data.status: "started"`). As mensagens chegam pelos eventos
+`history.message.*`, que **não são entregues no webhook**: para recebê-las,
+configure o RabbitMQ.
+
+<Note>
+  O teto por conversa é `maxPagesPerChat` × `count` (padrão 20 × 50 = 1.000
+  mensagens). Cada conversa para antes se o celular devolver vazio, o que
+  significa que não há mais histórico para ela.
+</Note>
+
+<Warning>
+  - O **celular precisa estar online**. A resposta é do próprio aparelho e não
+    tem garantia: ele pode devolver menos mensagens ou não responder.
+  - No **WhatsApp pessoal**, o histórico completo do pareamento não pode ser
+    repetido sem parear de novo. `requestFull` só é aceito em **WhatsApp
+    Business**; no pessoal, o celular recusa com
+    `ERROR_REQUEST_ON_NON_SMB_PRIMARY`.
+  - **Mídia** do histórico não é gravada: as mensagens chegam sem o arquivo.
+</Warning>
+
+Só uma varredura roda por sessão. Uma segunda chamada responde `409`; envie
+`{"sessionId": "minha-sessao", "cancel": true}` para parar a atual. Os erros
+voltam com o status HTTP correspondente: `400` (nenhuma conversa com mensagem
+gravada ou parâmetro inválido), `404` (sessão não encontrada), `409`, `502`
+(falha na sessão) e `504` (a sessão não respondeu a tempo).
+
 ## `appstate.agent.update`
 
 Entregue no webhook. Representa mudanças de **dispositivos/agentes vinculados**
