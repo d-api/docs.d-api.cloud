@@ -1,22 +1,63 @@
 ---
 title: "Sincronizar o histórico"
-description: "Como o histórico chega no pareamento, como buscar mensagens mais antigas sob demanda e como acompanhar o resultado."
+description: "Como trazer o histórico ao conectar, mandá-lo para o seu webhook e, quando faltar algo, buscar mensagens mais antigas sob demanda."
 ---
 
-O histórico de uma conexão chega em dois momentos: no **pareamento**, quando o
-celular envia o que tem, e depois, **sob demanda**, quando você pede mensagens
-mais antigas de cada conversa. Este guia mostra o que esperar de cada um, como
-rodar a varredura completa e o que fazer quando algo não volta.
+O histórico de uma conexão tem um caminho principal e um complemento:
+
+1. **Caminho tradicional.** Ao conectar, o celular envia o histórico e a D-API
+   grava tudo. Depois, você dispara `POST /api/v1/history/sync` para receber
+   essas mensagens no seu webhook.
+2. **Complemento: sob demanda.** Se faltou algo (conversas com poucas
+   mensagens, períodos antigos), você pede ao celular as mensagens anteriores
+   às que a D-API já tem, conversa por conversa.
 
 <Note>
   Tudo aqui vale só para conexões **não oficiais**. A API Oficial (Cloud API)
   não tem histórico do aparelho.
 </Note>
 
-## Como o histórico chega no pareamento
+## Qual caminho usar
+
+```mermaid
+flowchart TD
+  A["Criar a sessão com historySync: true"] --> B["Conectar (QR ou código)"]
+  B --> C["Histórico automático:<br/>INITIAL_BOOTSTRAP → RECENT → FULL<br/>gravado na D-API"]
+  C --> D["POST /history/sync<br/>reenvia o que foi gravado<br/>como messages.received"]
+  D --> E{"Faltou histórico?"}
+  E -- "Não" --> F["Pronto: siga com os eventos ao vivo"]
+  E -- "Sim" --> G["POST /history/full-sync<br/>com webhookUrl ou webhook: true"]
+  G --> H["Mensagens novas chegam em<br/>history.on_demand.messages"]
+```
+
+| Situação | Use |
+|----------|-----|
+| Conexão nova, quero o histórico no meu sistema | `historySync: true` na criação + `POST /api/v1/history/sync` |
+| Quero reenviar para o webhook um período que já está na D-API | `POST /api/v1/history/sync` com `where.messageTimestamp` |
+| Uma conversa veio com poucas mensagens, ou quero ir mais para trás | `POST /api/v1/history/full-sync` (sob demanda) |
+| A conversa nunca apareceu na D-API | Nenhum dos dois: o sob demanda só estende conversas que já existem |
+
+## Caminho tradicional
+
+### 1. Conectar com o histórico ligado
+
+O histórico do pareamento só vem se a sessão for criada com
+`historySync: true` (o padrão é `false`). A opção vale **na criação**, antes
+de parear: veja [Criar uma sessão](/api-reference/endpoints/criar-sessao).
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/sessions \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "type": "unofficial",
+    "historySync": true
+  }'
+```
 
 Ao parear, a D-API pede ao WhatsApp o maior histórico possível. O celular
-responde em fases, nesta ordem:
+responde em fases, nesta ordem, e a D-API grava cada uma:
 
 | Fase | O que traz |
 |------|------------|
@@ -24,11 +65,12 @@ responde em fases, nesta ordem:
 | `RECENT` | Mais mensagens das conversas recentes. |
 | `FULL` | O restante que o celular aceita enviar, em vários blocos. |
 
-Você acompanha as fases pelo evento
-`history_sync.progress` (opcional) e pelo resumo `history_sync`, descritos em
+Você acompanha as fases pelo evento `history_sync.progress` (opcional) e pelo
+resumo `history_sync`, descritos em
 [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao).
+Espere a fase `FULL` chegar a 100% antes do próximo passo.
 
-### Limites do pareamento
+#### Limites do pareamento
 
 - **O WhatsApp decide quanto manda.** Na importação, o celular manda só as
   conversas mais recentes (num caso observado, 400). Conversas paradas há
@@ -37,22 +79,142 @@ Você acompanha as fases pelo evento
   apagada do celular, ou que ele nunca baixou, não volta por nenhum caminho.
 - **Mídia do histórico não é gravada.** As mensagens chegam com o texto e os
   metadados, sem o arquivo.
-- **O histórico não sai no webhook por padrão.** Os eventos `history.message.*`
-  são suprimidos no webhook para não gerar uma enxurrada de chamadas. Veja
-  [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao#resumo-de-entrega).
-  As mensagens trazidas **sob demanda** podem chegar no webhook se você pedir:
-  veja [Receber as mensagens pelo webhook](#receber-as-mensagens-pelo-webhook).
+- **O histórico não sai no webhook sozinho.** Os eventos `history.message.*`
+  são suprimidos no webhook para não gerar uma enxurrada de chamadas (veja
+  [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao#resumo-de-entrega)).
+  Para recebê-lo, use o passo 2.
 
 <Warning>
   No **WhatsApp pessoal**, o histórico completo do pareamento não pode ser
-  pedido de novo sem parear outra vez. O caminho para ir além dele é o
-  histórico **sob demanda**, conversa por conversa.
+  pedido de novo sem parear outra vez. Para ir além dele, use o
+  [histórico sob demanda](#complemento-histórico-sob-demanda).
 </Warning>
 
-## Histórico sob demanda
+### 2. Receber o histórico no webhook (`/history/sync`)
 
-O histórico sob demanda pede ao celular as mensagens **anteriores à mais antiga
-que a D-API já tem** de uma conversa. Cada pedido funciona assim:
+`POST /api/v1/history/sync` reenvia para o seu webhook as mensagens que a
+D-API **já gravou** da sessão, uma chamada por mensagem, no mesmo evento
+[`messages.received`](/whatsapp/webhooks/messages-received) das mensagens ao
+vivo.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/sync \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "where": {
+      "messageTimestamp": { "gte": 1735689600, "lte": 1764547200 },
+      "isGroup": false
+    },
+    "delivery": { "maxRps": 50 }
+  }'
+```
+
+<ParamField body="sessionId" type="string" required>
+  Id da sessão.
+</ParamField>
+
+<ParamField body="where.messageTimestamp.gte" type="number">
+  Só mensagens a partir deste instante. Unix em segundos ou milissegundos.
+</ParamField>
+
+<ParamField body="where.messageTimestamp.lte" type="number">
+  Só mensagens até este instante. Unix em segundos ou milissegundos.
+</ParamField>
+
+<ParamField body="where.isGroup" type="boolean">
+  `true` só grupos, `false` só conversas individuais. Sem ele, as duas.
+</ParamField>
+
+<ParamField body="webhookUrl" type="string">
+  URL `http` ou `https` que recebe as mensagens. Sem ela, a D-API usa o webhook
+  da sessão: no modo por evento, a URL de `messages.received`; no modo único,
+  a URL configurada. Obrigatória se a sessão não tiver webhook.
+</ParamField>
+
+<ParamField body="delivery.maxRps" type="integer" default="100">
+  Máximo de chamadas por segundo no seu webhook, de 1 a 500. O limite vale para
+  todos os reenvios da conta para o mesmo destino somados.
+</ParamField>
+
+A resposta confirma o agendamento e diz quantas mensagens vão sair:
+
+```json
+{
+  "messages": { "total": 18172, "pages": 19, "currentPage": 1, "records": [] },
+  "syncing": true,
+  "syncJobId": 4821
+}
+```
+
+- `total` é o número de mensagens que casam com o filtro. Com `total: 0`, nada
+  é enviado e `syncing` vem `false`.
+- Só um reenvio roda por sessão. Se já houver um, a resposta traz o
+  `syncJobId` dele e uma `message` com o progresso, sem abrir outro.
+
+Acompanhe o andamento com `GET /api/v1/history/sync/{sessionId}/status`:
+
+```bash
+curl https://api.d-api.cloud/api/v1/history/sync/minha-sessao/status \
+  -H "Authorization: SUA_API_KEY"
+```
+
+```json
+{
+  "found": true,
+  "syncJobId": 4821,
+  "status": "processing",
+  "progress": {
+    "currentPage": 7,
+    "totalPages": 19,
+    "totalMessages": 18172,
+    "processedMessages": 6950,
+    "failedPages": 0,
+    "percent": 37
+  },
+  "delivery": { "maxRps": 50 },
+  "errors": []
+}
+```
+
+`status` vai de `pending` para `processing` e termina em `completed` ou
+`failed`.
+
+#### Como as mensagens chegam
+
+- **Uma chamada por mensagem**, no evento `messages.received`, com o mesmo
+  `data` do evento ao vivo (`id`, `from`, `to`, `type`, `fromMe`, `message`,
+  `timestamp` em milissegundos…). O `User-Agent` é `D-API-History-Sync/1.0`.
+- **Da mais nova para a mais antiga**, em páginas de 1.000 mensagens.
+- **Sem marca de reenvio.** O payload é igual ao ao vivo: use o `id` da
+  mensagem para não gravar duas vezes o que você já recebeu.
+- **Mídia** só vai quando a mensagem tem `media_url` gravado. Mensagens do
+  pareamento chegam sem mídia.
+- Mensagens de protocolo e de texto vazio ficam de fora.
+- **Ritmo:** as chamadas são espaçadas para respeitar `delivery.maxRps`. Para
+  estimar a duração, divida `total` por `maxRps` (18.172 ÷ 50 ≈ 6 min).
+- **Retry:** responda `2xx` em até 30 segundos. Sem `2xx`, a mensagem é
+  reenviada em até 3 tentativas, com backoff exponencial a partir de 2 s.
+- **Webhook lento:** se a maioria das chamadas passar de 20 segundos, o
+  reenvio é interrompido e fica com status `failed`. Acelere o seu endpoint
+  (responda antes de processar) e dispare de novo.
+
+<Tip>
+  Reenvie por períodos (`where.messageTimestamp`) em contas grandes: fica mais
+  fácil acompanhar e repetir só o trecho que falhou.
+</Tip>
+
+## Complemento: histórico sob demanda
+
+Use quando o caminho tradicional não trouxe tudo. O sob demanda pede ao
+celular as mensagens **anteriores à mais antiga que a D-API já tem** de uma
+conversa, e pode entregar as mensagens novas direto no seu webhook
+([`history.on_demand.messages`](#receber-as-mensagens-pelo-webhook)).
+
+### Como funciona
+
+Cada pedido funciona assim:
 
 1. A D-API pega a mensagem mais antiga gravada da conversa e a usa como
    **âncora**.
@@ -78,7 +240,7 @@ A D-API faz essa paginação por você com a **varredura de histórico**
 ([`POST /api/v1/history/full-sync`](/api-reference/histórico/varredura-de-histórico-sob-demanda)),
 para uma conversa ou para muitas.
 
-### Uma conversa
+#### Uma conversa
 
 Passe o JID da conversa em `chats`. A varredura volta página por página até
 vir vazio ou até `maxPagesPerChat`.
@@ -99,7 +261,7 @@ Grupos usam o JID do grupo, por exemplo `120363000000000000@g.us`. Conversas
 indexadas pelo celular por LID são resolvidas automaticamente: se a forma por
 telefone vier vazia, a D-API tenta a outra.
 
-## Varredura completa (full-sync)
+### Varredura completa (full-sync)
 
 Sem `chats`, a varredura passa pelas conversas com **mensagem mais recente**
 primeiro, até `maxChats`.
@@ -139,7 +301,7 @@ A resposta só confirma o início. A varredura roda em background:
 que o pedido: conversas sem mensagem gravada ficam de fora. O `requestId`
 identifica o pedido e volta em cada lote entregue no webhook.
 
-### Parâmetros
+#### Parâmetros
 
 <ParamField body="sessionId" type="string" required>
   Id da sessão.
@@ -192,14 +354,14 @@ identifica o pedido e volta em cada lote entregue no webhook.
   apontar para um endereço público.
 </ParamField>
 
-### Teto por conversa
+#### Teto por conversa
 
 Cada conversa traz no máximo **`maxPagesPerChat` × `count`** mensagens além do
 que já estava gravado. Com o padrão, 20 × 50 = **1.000 mensagens**. Para ir
 mais longe numa conversa, aumente `maxPagesPerChat` (até 200 × 100 = 20.000)
 ou rode a varredura de novo: ela recomeça da nova mensagem mais antiga.
 
-### Tempo estimado
+#### Tempo estimado
 
 Cada página espera `intervalMs` e depois a resposta do celular (cerca de 2 s).
 No pior caso, quando nenhuma conversa acaba antes do teto:
@@ -217,7 +379,7 @@ tempo máximo ≈ conversas × maxPagesPerChat × (intervalMs + 2 s)
 Na prática termina antes: a maioria das conversas devolve vazio bem antes do
 teto de páginas.
 
-### Acompanhar e cancelar
+#### Acompanhar e cancelar
 
 - **Resultado:** acompanhe as mensagens gravadas por conversa (veja
   [Como verificar o resultado](#como-verificar-o-resultado)). No RabbitMQ, as
@@ -242,7 +404,7 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
   [Comandos assíncronos](/whatsapp/comandos-assincronos).
 </Tip>
 
-## `requestFull`: histórico completo de novo
+### `requestFull`: histórico completo de novo
 
 `requestFull: true` envia, além da varredura, um pedido
 `FULL_HISTORY_SYNC_ON_DEMAND`: o celular reenvia o histórico completo, como no
@@ -267,7 +429,7 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
 A resposta traz `data.full_request_id` com o id do pedido. `requestFull` funciona
 mesmo sem nenhuma conversa gravada para servir de âncora.
 
-## Boas práticas e limites
+### Boas práticas e limites
 
 - **Mantenha o ritmo.** O padrão de 3 s entre pedidos é seguro. Intervalos
   curtos não aceleram o celular e aumentam a chance de ele parar de responder.
@@ -285,7 +447,7 @@ mesmo sem nenhuma conversa gravada para servir de âncora.
 - **Celular offline interrompe tudo.** Após 3 pedidos seguidos sem resposta, a
   varredura para inteira, para não acumular pedidos no aparelho.
 
-## Como verificar o resultado
+### Como verificar o resultado
 
 - **Painel:** abra a conversa no [painel](https://app.d-api.cloud) e role até o
   início. As mensagens trazidas aparecem na ordem cronológica.
@@ -300,18 +462,17 @@ curl "https://api.d-api.cloud/api/v1/chats/5511999999999@s.whatsapp.net/messages
 Compare com a mais antiga antes da varredura. Se ela não mudou, o celular
 devolveu vazio para essa conversa.
 
-### Receber as mensagens trazidas
+#### Receber as mensagens trazidas
 
 As mensagens do histórico chegam por **RabbitMQ**, nos eventos
 `history.message.*`. No webhook, elas são suprimidas, com duas exceções:
 
 - Na varredura, envie `webhookUrl` ou `webhook: true` para receber as mensagens novas no
   webhook. Veja a próxima seção.
-- Para mandar ao webhook o que já foi gravado, use `POST /api/v1/history/sync`:
-  ele reenvia o histórico armazenado no formato de `messages.received`, com
-  filtro por período (`where.messageTimestamp`).
+- Depois da varredura, `POST /api/v1/history/sync` também reenvia o que foi
+  gravado, como no [caminho tradicional](#caminho-tradicional).
 
-## Receber as mensagens pelo webhook
+### Receber as mensagens pelo webhook
 
 Com `webhookUrl` ou `webhook: true`, cada página que o celular devolve vira um
 ou mais POSTs no seu webhook, no evento `history.on_demand.messages`.
@@ -327,7 +488,7 @@ curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
   }'
 ```
 
-### Onde chega
+#### Onde chega
 
 | Pedido | Destino |
 |--------|---------|
@@ -347,7 +508,7 @@ de novo antes de cada envio.
   pedido.
 </Warning>
 
-### O que chega
+#### O que chega
 
 Só as mensagens **novas**, que a D-API ainda não tinha. As que o celular
 devolve e já estavam gravadas não são reenviadas. Cada POST leva um lote de até
@@ -462,7 +623,7 @@ Mensagem de grupo dentro de `messages`:
   `media_data` não traz arquivo para baixar.
 </Note>
 
-### Entrega, retry e duplicidade
+#### Entrega, retry e duplicidade
 
 - Cada lote é um `POST` com `Content-Type: application/json` e `User-Agent:
   D-API-History-On-Demand/1.0`. Responda `2xx` em até 30 segundos.
@@ -483,6 +644,21 @@ Mensagem de grupo dentro de `messages`:
 ## Perguntas frequentes
 
 <AccordionGroup>
+  <Accordion title="Conectei, mas nenhum histórico apareceu">
+    A sessão foi criada sem `historySync: true`. O histórico do pareamento só
+    vem com a opção ligada na criação, antes de parear. Crie a sessão com
+    `historySync: true` e pareie de novo.
+  </Accordion>
+  <Accordion title="/history/sync responde 400: webhookUrl required">
+    A sessão não tem webhook configurado. Informe `webhookUrl` no corpo ou
+    configure o webhook da sessão com `messages.received`.
+  </Accordion>
+  <Accordion title="O reenvio do /history/sync terminou com status failed">
+    O seu webhook ficou lento demais (a maioria das chamadas passou de 20
+    segundos) e o reenvio foi interrompido. Responda `2xx` logo e processe
+    depois, reduza `delivery.maxRps` se precisar e dispare de novo, de
+    preferência por período.
+  </Accordion>
   <Accordion title="A varredura começou, mas nada novo apareceu">
     Para cada conversa, o celular pode devolver vazio: ele não tem nada antes
     da mensagem mais antiga gravada. Confira a mais antiga de algumas conversas
