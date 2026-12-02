@@ -39,8 +39,9 @@ Você acompanha as fases pelo evento
   metadados, sem o arquivo.
 - **O histórico não sai no webhook por padrão.** Os eventos `history.message.*`
   são suprimidos no webhook para não gerar uma enxurrada de chamadas. Veja
-  [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao#resumo-de-entrega)
-  e, mais abaixo, [como receber as mensagens trazidas](#como-verificar-o-resultado).
+  [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao#resumo-de-entrega).
+  As mensagens trazidas **sob demanda** podem chegar no webhook se você pedir:
+  veja [Receber as mensagens pelo webhook](#receber-as-mensagens-pelo-webhook).
 
 <Warning>
   No **WhatsApp pessoal**, o histórico completo do pareamento não pode ser
@@ -121,6 +122,7 @@ A resposta só confirma o início. A varredura roda em background:
 {
   "success": true,
   "commandId": "8f14e45f-ceea-467a-9b1c-2f4d9d6a1c10",
+  "requestId": "3f6c1d2e-9a4b-4c8d-b7e1-5a2f0c9d8e71",
   "sessionId": "minha-sessao",
   "data": {
     "status": "started",
@@ -134,7 +136,8 @@ A resposta só confirma o início. A varredura roda em background:
 ```
 
 `data.chats` diz quantas conversas **entraram** na varredura. Pode ser menor
-que o pedido: conversas sem mensagem gravada ficam de fora.
+que o pedido: conversas sem mensagem gravada ficam de fora. O `requestId`
+identifica o pedido e volta em cada lote entregue no webhook.
 
 ### Parâmetros
 
@@ -175,6 +178,18 @@ que o pedido: conversas sem mensagem gravada ficam de fora.
 
 <ParamField body="cancel" type="boolean" default="false">
   Interrompe a varredura em andamento. Os demais campos são ignorados.
+</ParamField>
+
+<ParamField body="webhook" type="boolean" default="false">
+  Entrega as mensagens novas no webhook da sessão (a URL de
+  `messages.received`), no evento `history.on_demand.messages`. Veja
+  [Receber as mensagens pelo webhook](#receber-as-mensagens-pelo-webhook).
+</ParamField>
+
+<ParamField body="webhookUrl" type="string">
+  URL que recebe as mensagens deste pedido. Informar `webhookUrl` já liga a
+  entrega, sem precisar de `webhook: true`. Precisa ser `http` ou `https` e
+  apontar para um endereço público.
 </ParamField>
 
 ### Teto por conversa
@@ -287,29 +302,183 @@ devolveu vazio para essa conversa.
 
 ### Receber as mensagens trazidas
 
-Hoje, as mensagens do histórico (pareamento e sob demanda) chegam por
-**RabbitMQ**, nos eventos `history.message.*`. No webhook, elas são suprimidas.
+As mensagens do histórico chegam por **RabbitMQ**, nos eventos
+`history.message.*`. No webhook, elas são suprimidas, com duas exceções:
 
-Para mandar ao webhook o que já foi gravado, use
-`POST /api/v1/history/sync`: ele reenvia o histórico armazenado no formato de
-`messages.received`, com filtro por período (`where.messageTimestamp`).
+- Na varredura, envie `webhookUrl` ou `webhook: true` para receber as mensagens novas no
+  webhook. Veja a próxima seção.
+- Para mandar ao webhook o que já foi gravado, use `POST /api/v1/history/sync`:
+  ele reenvia o histórico armazenado no formato de `messages.received`, com
+  filtro por período (`where.messageTimestamp`).
 
-### Receber pelo webhook durante a varredura (em breve)
+## Receber as mensagens pelo webhook
 
-<Info>
-  **Em breve.** A varredura vai aceitar `webhook: true` para entregar as
-  mensagens trazidas no webhook, por um evento opcional, desligado por padrão.
-  Esta seção será completada com o nome do evento, o payload e a forma de
-  ativar quando o recurso for liberado.
-</Info>
+Com `webhookUrl` ou `webhook: true`, cada página que o celular devolve vira um
+ou mais POSTs no seu webhook, no evento `history.on_demand.messages`.
 
-```json POST /api/v1/history/full-sync
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "maxChats": 50,
+    "webhookUrl": "https://seu.webhook.com/historico"
+  }'
+```
+
+### Onde chega
+
+| Pedido | Destino |
+|--------|---------|
+| `webhookUrl` (com ou sem `webhook: true`) | A URL informada. |
+| `webhook: true`, sem `webhookUrl` | A URL que recebe `messages.received` na sessão. |
+| `webhook: true`, sem `webhookUrl` e sem `messages.received` configurado | A rota responde `400` e a varredura não começa. |
+| Nenhum dos dois | Nada vai para o webhook (comportamento padrão). |
+
+A `webhookUrl` precisa ser `http` ou `https` e apontar para um endereço
+público: endereços de rede privada ou reservada são recusados. Ela é conferida
+de novo antes de cada envio.
+
+<Warning>
+  `history.on_demand.messages` **não é um evento assinável**: ele não aparece
+  na configuração de webhooks e não pode ser ligado por lá. Só é enviado para
+  os pedidos feitos com `webhookUrl` ou `webhook: true`, e só para aquele
+  pedido.
+</Warning>
+
+### O que chega
+
+Só as mensagens **novas**, que a D-API ainda não tinha. As que o celular
+devolve e já estavam gravadas não são reenviadas. Cada POST leva um lote de até
+**100 mensagens de uma conversa**:
+
+```json
 {
+  "event": "history.on_demand.messages",
   "sessionId": "minha-sessao",
-  "maxChats": 50,
-  "webhook": true
+  "timestamp": "2026-12-02T12:00:00.000Z",
+  "traceId": "4f9c0d7e2b1a4c3d8e7f6a5b4c3d2e1f",
+  "data": {
+    "requestId": "8f0c2b7e-1111-4a2b-9c3d-000000000001",
+    "batchId": "4be2c0f1a9d3e8b7c6a5f4e3",
+    "chunkId": "3EB0C431FB2E5D7A9F10",
+    "chat": "5511900000002@s.whatsapp.net",
+    "count": 2,
+    "messages": [
+      {
+        "id": "3EB0A1B2C3D4E5F60001",
+        "from": { "jid": "5511900000002@s.whatsapp.net", "lid": "180000000000002@lid", "name": "Maria" },
+        "to": { "jid": "5511900000001@s.whatsapp.net", "name": "" },
+        "type": "text",
+        "fromMe": false,
+        "message": "oi, tudo bem?",
+        "is_group": false,
+        "from_name": "Maria",
+        "media_url": null,
+        "timestamp": 1700000000000,
+        "group_name": "",
+        "media_data": {}
+      },
+      {
+        "id": "3EB0A1B2C3D4E5F60002",
+        "from": { "jid": "5511900000001@s.whatsapp.net", "name": "" },
+        "to": { "jid": "5511900000002@s.whatsapp.net", "lid": "180000000000002@lid", "name": "Maria" },
+        "type": "text",
+        "fromMe": true,
+        "message": "tudo ótimo!",
+        "is_group": false,
+        "from_name": "",
+        "media_url": null,
+        "timestamp": 1700000060000,
+        "group_name": "",
+        "media_data": {}
+      }
+    ]
+  }
 }
 ```
+
+<ResponseField name="requestId" type="string" required>
+  O `requestId` devolvido pela chamada da varredura. Use para relacionar o lote
+  ao pedido.
+</ResponseField>
+
+<ResponseField name="batchId" type="string" required>
+  Id do lote. O mesmo lote sempre tem o mesmo `batchId`.
+</ResponseField>
+
+<ResponseField name="chunkId" type="string" required>
+  Id da resposta do celular (a página) que gerou o lote. Uma página grande pode
+  virar mais de um lote.
+</ResponseField>
+
+<ResponseField name="chat" type="string" required>
+  JID da conversa do lote.
+</ResponseField>
+
+<ResponseField name="count" type="number" required>
+  Quantidade de mensagens em `messages`.
+</ResponseField>
+
+<ResponseField name="messages" type="object[]" required>
+  As mensagens, cada uma no mesmo formato do `data` de
+  [`messages.received`](/whatsapp/webhooks/messages-received): `id`, `from` e
+  `to`, `type`, `fromMe`, `message`, `timestamp` em milissegundos e os demais
+  campos.
+</ResponseField>
+
+Em `from` e `to`, `jid` é o telefone (`@s.whatsapp.net`), `name` vem do contato
+e `lid` aparece só quando é conhecido, como no evento ao vivo:
+
+- **Conversa 1:1:** o contato fica em `from` nas mensagens recebidas e em `to`
+  nas enviadas pelo celular, com o `lid` dele. O número da conexão fica do
+  outro lado, sem `lid`.
+- **Grupo:** `to` é o grupo (`jid` terminado em `@g.us` e o nome do grupo).
+  Quando não dá para descobrir o telefone do remetente, `from.jid` vem com o
+  `@lid`, como no evento ao vivo.
+
+Mensagem de grupo dentro de `messages`:
+
+```json
+{
+  "id": "3EB0A1B2C3D4E5F60003",
+  "from": { "jid": "5511900000003@s.whatsapp.net", "lid": "180000000000003@lid", "name": "João" },
+  "to": { "jid": "120363000000000001@g.us", "name": "Equipe" },
+  "type": "text",
+  "fromMe": false,
+  "message": "bom dia",
+  "is_group": true,
+  "from_name": "João",
+  "media_url": null,
+  "timestamp": 1700000120000,
+  "group_name": "Equipe",
+  "media_data": {}
+}
+```
+
+<Note>
+  **Sem mídia.** A mídia do histórico não é gravada: `media_url` vem `null` e
+  `media_data` não traz arquivo para baixar.
+</Note>
+
+### Entrega, retry e duplicidade
+
+- Cada lote é um `POST` com `Content-Type: application/json` e `User-Agent:
+  D-API-History-On-Demand/1.0`. Responda `2xx` em até 30 segundos.
+- Se o seu servidor não responder `2xx`, o lote é reenviado com backoff
+  exponencial (5 s, 10 s, 20 s, 40 s, 80 s), em até **6 tentativas**. Depois
+  disso, o lote é descartado.
+- Se a `webhookUrl` passar a apontar para um endereço bloqueado (por exemplo,
+  depois de uma mudança de DNS), o lote é descartado na hora, sem novas
+  tentativas.
+- A D-API não monta o mesmo lote duas vezes. Mas um reenvio pode chegar depois
+  de você ter processado o lote (por exemplo, se a sua resposta se perdeu).
+  **Use o `batchId` para ignorar repetições**, ou o `id` de cada mensagem.
+- Os lotes chegam conforme o celular responde, sem ordem garantida entre si.
+  Ordene pelas `timestamp` das mensagens.
+- Só entram as páginas do sob demanda. O histórico completo pedido com
+  `requestFull` não é entregue por este evento.
 
 ## Perguntas frequentes
 
@@ -341,6 +510,16 @@ Para mandar ao webhook o que já foi gravado, use
   <Accordion title="Erro 504: a sessão não respondeu a tempo">
     O início da varredura não confirmou dentro do prazo. Tente de novo ou use
     `?async=true` e acompanhe pelo webhook `command.result`.
+  </Accordion>
+  <Accordion title="Erro 400 ao pedir a entrega no webhook">
+    Com `webhook: true`, o pedido veio sem `webhookUrl` e a sessão não tem o
+    evento `messages.received` ligado no webhook: informe `webhookUrl` ou
+    configure `messages.received`. Com `webhookUrl`, a URL foi recusada: use
+    `http` ou `https` e um endereço público.
+  </Accordion>
+  <Accordion title="Pedi a entrega no webhook, mas nenhum POST chegou">
+    Só são entregues mensagens novas. Se o celular devolveu vazio, ou só
+    mensagens que a D-API já tinha, não há lote para enviar.
   </Accordion>
   <Accordion title="As mensagens vieram sem imagem, áudio ou documento">
     É esperado: a mídia do histórico não é gravada. Só o texto e os metadados

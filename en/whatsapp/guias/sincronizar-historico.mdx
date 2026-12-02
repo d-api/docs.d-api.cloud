@@ -40,8 +40,9 @@ and the `history_sync` summary, both described in
   without the file.
 - **History is not sent to the webhook by default.** The `history.message.*`
   events are suppressed in the webhook to avoid a flood of calls. See
-  [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao#delivery-summary)
-  and, further down, [how to receive the fetched messages](#how-to-check-the-result).
+  [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao#delivery-summary).
+  Messages fetched **on demand** can reach the webhook if you ask: see
+  [Receive the messages through the webhook](#receive-the-messages-through-the-webhook).
 
 <Warning>
   On **personal WhatsApp**, the full pairing history can't be requested again
@@ -123,6 +124,7 @@ The response only confirms the start. The sweep runs in the background:
 {
   "success": true,
   "commandId": "8f14e45f-ceea-467a-9b1c-2f4d9d6a1c10",
+  "requestId": "3f6c1d2e-9a4b-4c8d-b7e1-5a2f0c9d8e71",
   "sessionId": "my-session",
   "data": {
     "status": "started",
@@ -136,7 +138,8 @@ The response only confirms the start. The sweep runs in the background:
 ```
 
 `data.chats` tells how many chats **entered** the sweep. It can be lower than
-requested: chats with no stored message are left out.
+requested: chats with no stored message are left out. The `requestId`
+identifies the request and comes back in every batch delivered to the webhook.
 
 ### Parameters
 
@@ -177,6 +180,18 @@ requested: chats with no stored message are left out.
 
 <ParamField body="cancel" type="boolean" default="false">
   Stops the running sweep. The other fields are ignored.
+</ParamField>
+
+<ParamField body="webhook" type="boolean" default="false">
+  Delivers the new messages to the session's webhook (the `messages.received`
+  URL), in the `history.on_demand.messages` event. See
+  [Receive the messages through the webhook](#receive-the-messages-through-the-webhook).
+</ParamField>
+
+<ParamField body="webhookUrl" type="string">
+  URL that receives this request's messages. Passing `webhookUrl` already
+  turns delivery on, with no need for `webhook: true`. It must be `http` or
+  `https` and point to a public address.
 </ParamField>
 
 ### Ceiling per chat
@@ -286,29 +301,183 @@ answered empty for that chat.
 
 ### Receive the fetched messages
 
-Today, history messages (pairing and on-demand) arrive through **RabbitMQ**, in
-the `history.message.*` events. In the webhook, they are suppressed.
+History messages arrive through **RabbitMQ**, in the `history.message.*`
+events. In the webhook they are suppressed, with two exceptions:
 
-To send what was already stored to the webhook, use `POST /api/v1/history/sync`:
-it resends the stored history in the `messages.received` format, with a period
-filter (`where.messageTimestamp`).
+- In the sweep, send `webhookUrl` or `webhook: true` to receive the new messages at the
+  webhook. See the next section.
+- To send what was already stored to the webhook, use
+  `POST /api/v1/history/sync`: it resends the stored history in the
+  `messages.received` format, with a period filter (`where.messageTimestamp`).
 
-### Receive through the webhook during the sweep (coming soon)
+## Receive the messages through the webhook
 
-<Info>
-  **Coming soon.** The sweep will accept `webhook: true` to deliver the fetched
-  messages to the webhook, through an optional event that is off by default.
-  This section will be completed with the event name, the payload, and how to
-  enable it when the feature ships.
-</Info>
+With `webhookUrl` or `webhook: true`, each page the phone returns becomes one
+or more POSTs to your webhook, in the `history.on_demand.messages` event.
 
-```json POST /api/v1/history/full-sync
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/history/full-sync \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "maxChats": 50,
+    "webhookUrl": "https://your.webhook.com/history"
+  }'
+```
+
+### Where it goes
+
+| Request | Destination |
+|---------|-------------|
+| `webhookUrl` (with or without `webhook: true`) | The given URL. |
+| `webhook: true`, without `webhookUrl` | The URL that receives `messages.received` in the session. |
+| `webhook: true`, without `webhookUrl` and without `messages.received` configured | The route answers `400` and the sweep doesn't start. |
+| Neither | Nothing goes to the webhook (default behavior). |
+
+`webhookUrl` must be `http` or `https` and point to a public address: private
+or reserved network addresses are refused. It is checked again before each
+delivery.
+
+<Warning>
+  `history.on_demand.messages` **is not a subscribable event**: it doesn't
+  show up in the webhook configuration and can't be turned on there. It is
+  only sent for requests made with `webhookUrl` or `webhook: true`, and only
+  for that request.
+</Warning>
+
+### What arrives
+
+Only **new** messages, the ones D-API didn't have yet. Messages the phone
+returns that were already stored are not resent. Each POST carries a batch of
+up to **100 messages from one chat**:
+
+```json
 {
+  "event": "history.on_demand.messages",
   "sessionId": "my-session",
-  "maxChats": 50,
-  "webhook": true
+  "timestamp": "2026-12-02T12:00:00.000Z",
+  "traceId": "4f9c0d7e2b1a4c3d8e7f6a5b4c3d2e1f",
+  "data": {
+    "requestId": "8f0c2b7e-1111-4a2b-9c3d-000000000001",
+    "batchId": "4be2c0f1a9d3e8b7c6a5f4e3",
+    "chunkId": "3EB0C431FB2E5D7A9F10",
+    "chat": "5511900000002@s.whatsapp.net",
+    "count": 2,
+    "messages": [
+      {
+        "id": "3EB0A1B2C3D4E5F60001",
+        "from": { "jid": "5511900000002@s.whatsapp.net", "lid": "180000000000002@lid", "name": "Maria" },
+        "to": { "jid": "5511900000001@s.whatsapp.net", "name": "" },
+        "type": "text",
+        "fromMe": false,
+        "message": "hi, how are you?",
+        "is_group": false,
+        "from_name": "Maria",
+        "media_url": null,
+        "timestamp": 1700000000000,
+        "group_name": "",
+        "media_data": {}
+      },
+      {
+        "id": "3EB0A1B2C3D4E5F60002",
+        "from": { "jid": "5511900000001@s.whatsapp.net", "name": "" },
+        "to": { "jid": "5511900000002@s.whatsapp.net", "lid": "180000000000002@lid", "name": "Maria" },
+        "type": "text",
+        "fromMe": true,
+        "message": "all good!",
+        "is_group": false,
+        "from_name": "",
+        "media_url": null,
+        "timestamp": 1700000060000,
+        "group_name": "",
+        "media_data": {}
+      }
+    ]
+  }
 }
 ```
+
+<ResponseField name="requestId" type="string" required>
+  The `requestId` returned by the sweep call. Use it to match the batch to the
+  request.
+</ResponseField>
+
+<ResponseField name="batchId" type="string" required>
+  Batch id. The same batch always has the same `batchId`.
+</ResponseField>
+
+<ResponseField name="chunkId" type="string" required>
+  Id of the phone's answer (the page) that produced the batch. A large page can
+  become more than one batch.
+</ResponseField>
+
+<ResponseField name="chat" type="string" required>
+  JID of the batch's chat.
+</ResponseField>
+
+<ResponseField name="count" type="number" required>
+  Number of messages in `messages`.
+</ResponseField>
+
+<ResponseField name="messages" type="object[]" required>
+  The messages, each in the same format as the `data` of
+  [`messages.received`](/en/whatsapp/webhooks/messages-received): `id`, `from`
+  and `to`, `type`, `fromMe`, `message`, `timestamp` in milliseconds and the
+  other fields.
+</ResponseField>
+
+In `from` and `to`, `jid` is the phone number (`@s.whatsapp.net`), `name` comes
+from the contact, and `lid` shows up only when it is known, as in the live
+event:
+
+- **1:1 chat:** the contact is in `from` for received messages and in `to` for
+  messages sent from the phone, with their `lid`. The connection's number is on
+  the other side, without `lid`.
+- **Group:** `to` is the group (a `jid` ending in `@g.us` and the group name).
+  When the sender's phone number can't be found, `from.jid` carries the `@lid`,
+  as in the live event.
+
+Group message inside `messages`:
+
+```json
+{
+  "id": "3EB0A1B2C3D4E5F60003",
+  "from": { "jid": "5511900000003@s.whatsapp.net", "lid": "180000000000003@lid", "name": "João" },
+  "to": { "jid": "120363000000000001@g.us", "name": "Team" },
+  "type": "text",
+  "fromMe": false,
+  "message": "good morning",
+  "is_group": true,
+  "from_name": "João",
+  "media_url": null,
+  "timestamp": 1700000120000,
+  "group_name": "Team",
+  "media_data": {}
+}
+```
+
+<Note>
+  **No media.** History media is not stored: `media_url` is `null` and
+  `media_data` has no file to download.
+</Note>
+
+### Delivery, retry and duplicates
+
+- Each batch is a `POST` with `Content-Type: application/json` and
+  `User-Agent: D-API-History-On-Demand/1.0`. Answer `2xx` within 30 seconds.
+- If your server doesn't answer `2xx`, the batch is resent with exponential
+  backoff (5 s, 10 s, 20 s, 40 s, 80 s), in up to **6 attempts**. After that,
+  the batch is dropped.
+- If `webhookUrl` starts pointing to a blocked address (for example, after a
+  DNS change), the batch is dropped right away, with no more attempts.
+- D-API never builds the same batch twice. But a retry can arrive after you
+  have processed the batch (for example, if your response got lost). **Use the
+  `batchId` to ignore repeats**, or the `id` of each message.
+- Batches arrive as the phone answers, with no guaranteed order between them.
+  Sort by the messages' `timestamp`.
+- Only on-demand pages are included. The full history requested with
+  `requestFull` is not delivered through this event.
 
 ## FAQ
 
@@ -339,6 +508,16 @@ filter (`where.messageTimestamp`).
   <Accordion title="Error 504: the session didn't answer in time">
     The start of the sweep wasn't confirmed in time. Try again, or use
     `?async=true` and follow it through the `command.result` webhook.
+  </Accordion>
+  <Accordion title="Error 400 when asking for webhook delivery">
+    With `webhook: true`, the request came without `webhookUrl` and the session
+    doesn't have the `messages.received` event enabled in the webhook: pass
+    `webhookUrl` or configure `messages.received`. With `webhookUrl`, the URL
+    was refused: use `http` or `https` and a public address.
+  </Accordion>
+  <Accordion title="I asked for webhook delivery, but no POST arrived">
+    Only new messages are delivered. If the phone answered empty, or only with
+    messages D-API already had, there is no batch to send.
   </Accordion>
   <Accordion title="Messages came without image, audio or document">
     That's expected: history media is not stored. Only text and metadata arrive.

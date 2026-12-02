@@ -8,6 +8,28 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="2 dez 2026" description="Histórico sob demanda no webhook" tags={["WhatsApp", "API", "Webhooks"]}>
+  `POST /api/v1/history/full-sync` pode entregar no webhook as mensagens
+  **novas** trazidas pela varredura, no evento `history.on_demand.messages`, em
+  lotes de até 100 por conversa, no formato de `messages.received`. Informe
+  `webhookUrl` para recebê-las nessa URL (`http` ou `https`, endereço público),
+  ou envie `webhook: true` para usar a URL de `messages.received` da sessão.
+  Com `webhook: true` e sem nenhuma das duas, a rota responde `400`.
+
+  O evento não é assinável na configuração de webhooks: só chega para o pedido
+  que veio com `webhookUrl` ou `webhook: true`. A resposta da rota passa a trazer `requestId`,
+  que volta em cada lote. Detalhes em
+  [Sincronizar o histórico](/whatsapp/guias/sincronizar-historico#receber-as-mensagens-pelo-webhook).
+
+  ```json POST /api/v1/history/full-sync
+  {
+    "sessionId": "minha-sessao",
+    "maxChats": 50,
+    "webhookUrl": "https://seu.webhook.com/historico"
+  }
+  ```
+</Update>
+
 <Update label="1 dez 2026" description="Histórico sob demanda" tags={["WhatsApp", "API"]}>
   `POST /api/v1/history/full-sync` agora busca mensagens mais antigas do que as
   já gravadas: para cada conversa, pede ao celular as anteriores à mais antiga
