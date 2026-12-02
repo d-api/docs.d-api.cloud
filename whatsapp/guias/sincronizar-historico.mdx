@@ -19,16 +19,23 @@ O histórico de uma conexão tem um caminho principal e um complemento:
 
 ## Qual caminho usar
 
-```mermaid
-flowchart TD
-  A["Criar a sessão com historySync: true"] --> B["Conectar (QR ou código)"]
-  B --> C["Histórico automático:<br/>INITIAL_BOOTSTRAP → RECENT → FULL<br/>gravado na D-API"]
-  C --> D["POST /history/sync<br/>reenvia o que foi gravado<br/>como messages.received"]
-  D --> E{"Faltou histórico?"}
-  E -- "Não" --> F["Pronto: siga com os eventos ao vivo"]
-  E -- "Sim" --> G["POST /history/full-sync<br/>com webhookUrl ou webhook: true"]
-  G --> H["Mensagens novas chegam em<br/>history.on_demand.messages"]
-```
+<Steps>
+  <Step title="Criar a sessão com historySync: true">
+    A opção vale na criação, antes de parear.
+  </Step>
+  <Step title="Conectar (QR ou código)">
+    O celular envia o histórico em fases (`INITIAL_BOOTSTRAP`, `RECENT`,
+    `FULL`) e a D-API grava tudo.
+  </Step>
+  <Step title="Disparar POST /api/v1/history/sync">
+    O que foi gravado chega no seu webhook como `messages.received`.
+  </Step>
+  <Step title="Faltou histórico? Use o sob demanda">
+    `POST /api/v1/history/full-sync` com `webhookUrl` ou `webhook: true`: as
+    mensagens novas chegam em `history.on_demand.messages`. Se não faltou
+    nada, siga com os eventos ao vivo.
+  </Step>
+</Steps>
 
 | Situação | Use |
 |----------|-----|
