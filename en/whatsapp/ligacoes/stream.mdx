@@ -434,7 +434,9 @@ All audio, in both directions, follows exactly this format:
 
 ## Recording
 
-By default, stream calls are recorded. Near the end, the server sends:
+By default, stream calls are recorded. After `ended`, the server converts the
+recording, sends the URLs and closes the WebSocket. It usually takes seconds; keep
+it open until then:
 
 ```json
 {
@@ -444,8 +446,9 @@ By default, stream calls are recorded. Near the end, the server sends:
 }
 ```
 
-The files are 16 kHz mono WAV (`full` = mix, `sender`/`recipient` = separate
-sides). The same recording is also available later at
+The files are WebM with Opus, mono, ~160 KB per minute (`full` = mix,
+`sender`/`recipient` = separate sides). If the conversion takes longer than 30
+seconds, the event carries WAV. The same recording is also available later at
 `GET /api/v1/calls/:callId`.
 
 To skip recording, send `"record": false` in `POST /calls/stream`:

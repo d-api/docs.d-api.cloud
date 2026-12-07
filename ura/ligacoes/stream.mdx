@@ -264,7 +264,7 @@ entrega para você sempre o mesmo formato do stream de WhatsApp:
 | --- | --- |
 | **WebSocket (você ⇄ D-API)** | PCM `s16le`, **16 kHz**, mono, frames de 640 bytes / 20 ms |
 | Telefonia (D-API ⇄ telefone) | 8 kHz, convertido pela D-API com filtro anti-aliasing |
-| Gravação | WAV PCM 16 bits, 16 kHz, mono |
+| Gravação | WebM com Opus, mono, 24 kbps |
 
 Isso significa que **você nunca envia μ-law, A-law, base64, WAV, MP3 ou Opus pelo
 WebSocket** — só PCM cru de 16 kHz. Se o seu sistema trabalha em outro formato,
@@ -558,7 +558,9 @@ Stream](/whatsapp/ligacoes/stream).
 
 ## Gravação
 
-Toda ligação **atendida** é gravada. Perto do fim, o servidor envia:
+Toda ligação **atendida** é gravada. Depois do `ended`, o servidor converte a
+gravação, envia as URLs e fecha o WebSocket. Costuma levar segundos; mantenha-o
+aberto até lá:
 
 ```json
 {
@@ -568,8 +570,9 @@ Toda ligação **atendida** é gravada. Perto do fim, o servidor envia:
 }
 ```
 
-Os arquivos são WAV mono de 16 kHz: `full` é a mixagem, `sender` é o seu lado e
-`recipient` é o telefone. A gravação também fica disponível depois em
+Os arquivos são WebM com Opus, mono (~160 KB por minuto): `full` é a mixagem,
+`sender` é o seu lado e `recipient` é o telefone. Se a conversão passar de 30
+segundos, o evento traz WAV. A gravação também fica disponível depois em
 `GET /api/v1/calls/:callId`. Contas com armazenamento de mídia desativado não
 têm gravação.
 
@@ -617,7 +620,8 @@ webhooks e a gravação. Em ligações por stream, `bulkCallId` vem sempre `null
   `answered: false` e não são cobrados.
 </Note>
 
-O `call.audio` traz os mesmos arquivos do evento `recording` do WebSocket:
+O `call.audio` traz a gravação, como o evento `recording` do WebSocket, e chega
+também quando o WebSocket já fechou:
 
 ```json
 {
@@ -629,8 +633,8 @@ O `call.audio` traz os mesmos arquivos do evento `recording` do WebSocket:
     "files": { "full": "https://...", "sender": "https://...", "recipient": "https://..." },
     "url": "https://...",
     "durationMs": 42000,
-    "sizeBytes": 1344044,
-    "mimetype": "audio/wav",
+    "sizeBytes": 110600,
+    "mimetype": "audio/webm",
     "timestamp": "2026-01-24T23:01:05.000Z"
   },
   "timestamp": "2026-01-24T23:01:05.000Z"
