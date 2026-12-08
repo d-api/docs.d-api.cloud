@@ -60,6 +60,7 @@
                 "group": "Webhooks",
                 "pages": [
                   "whatsapp/webhooks/visao-geral",
+                  "whatsapp/webhooks/seguranca",
                   "whatsapp/webhooks/messages-received",
                   "whatsapp/webhooks/messages-sent",
                   "whatsapp/webhooks/status-de-mensagens",
@@ -473,6 +474,7 @@
                 "group": "Webhooks",
                 "pages": [
                   "en/whatsapp/webhooks/visao-geral",
+                  "en/whatsapp/webhooks/seguranca",
                   "en/whatsapp/webhooks/messages-received",
                   "en/whatsapp/webhooks/messages-sent",
                   "en/whatsapp/webhooks/status-de-mensagens",

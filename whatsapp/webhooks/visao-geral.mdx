@@ -74,12 +74,13 @@ fica em `data`.
 | Header | Valor |
 |--------|-------|
 | `Content-Type` | `application/json` |
-| `User-Agent` | `Deliverify-Webhook/1.0` |
+| `User-Agent` | `Deliverify-WhatsApp-API/1.0` |
+| `X-DAPI-Signature` | Assinatura HMAC do corpo, se ligada |
 
 <Note>
-  Este produto **não** envia assinatura HMAC nos webhooks. Para restringir a
-  origem, recomendamos usar uma URL secreta (com token no path) e/ou validar o
-  `User-Agent` e o `sessionId` esperado.
+  Para confirmar que o webhook veio da D-API, ligue a assinatura HMAC ou defina
+  headers próprios, como `Authorization`. Veja
+  [Segurança dos webhooks](/whatsapp/webhooks/seguranca).
 </Note>
 
 ## Entrega e confiabilidade

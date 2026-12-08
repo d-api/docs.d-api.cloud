@@ -1,0 +1,139 @@
+---
+title: "Segurança dos webhooks"
+description: "Confirme que um webhook veio da D-API com assinatura HMAC e headers próprios."
+---
+
+Por padrão, qualquer um que descubra a URL do seu webhook pode enviar dados para
+ela. Com a **assinatura** ou com **headers próprios**, seu sistema confirma que a
+requisição veio da D-API.
+
+A configuração é **por conta** e vale para todas as conexões, oficiais e não
+oficiais. É opcional: sem ela, nada muda nos seus webhooks. Só o dono da conta
+pode alterá-la.
+
+## Ligar a assinatura
+
+1. No painel, abra **Integrações > Webhooks**.
+2. Em **Segurança dos webhooks das conexões**, ligue **Assinar os webhooks (HMAC)**.
+3. Copie o segredo. Ele aparece uma vez só.
+4. Valide a assinatura no seu sistema, como abaixo.
+5. Use **Testar** para conferir.
+
+Cada webhook passa a sair com este header:
+
+| Header | Valor |
+|--------|-------|
+| `X-DAPI-Signature` | HMAC-SHA256 do corpo da requisição, em hexadecimal |
+
+## Validar a assinatura
+
+Calcule o HMAC-SHA256 do corpo com o seu segredo e compare com o header. O segredo
+é o texto inteiro, incluindo `whsec_`.
+
+<Warning>
+  Use o corpo **exatamente como chegou**, antes de interpretar o JSON. Converter
+  para objeto e gerar o JSON de novo muda os bytes, e a assinatura não confere.
+</Warning>
+
+<CodeGroup>
+```js Node.js (Express)
+import crypto from "node:crypto";
+import express from "express";
+
+const app = express();
+
+// express.raw: a assinatura é do corpo como chegou, sem passar pelo express.json()
+app.post("/webhook", express.raw({ type: "application/json" }), (req, res) => {
+  const expected = crypto.createHmac("sha256", process.env.DAPI_WEBHOOK_SECRET).update(req.body).digest();
+  const received = Buffer.from(req.get("X-DAPI-Signature") ?? "", "hex");
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
+    return res.sendStatus(401);
+  }
+
+  const event = JSON.parse(req.body);
+  console.log(event.event, event.sessionId);
+  res.sendStatus(200);
+});
+
+app.listen(3000);
+```
+
+```python Python (Flask)
+import hashlib
+import hmac
+import os
+
+from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.post("/webhook")
+def webhook():
+    secret = os.environ["DAPI_WEBHOOK_SECRET"].encode()
+    expected = hmac.new(secret, request.get_data(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, request.headers.get("X-DAPI-Signature", "")):
+        return "", 401
+
+    event = request.get_json()
+    print(event.get("event"), event["sessionId"])
+    return "", 200
+```
+
+```php PHP
+<?php
+$body = file_get_contents('php://input');
+$expected = hash_hmac('sha256', $body, getenv('DAPI_WEBHOOK_SECRET'));
+$received = $_SERVER['HTTP_X_DAPI_SIGNATURE'] ?? '';
+
+if (!hash_equals($expected, $received)) {
+    http_response_code(401);
+    exit;
+}
+
+$event = json_decode($body, true);
+error_log($event['sessionId']);
+http_response_code(200);
+```
+</CodeGroup>
+
+A assinatura é refeita a cada envio, inclusive nas novas tentativas. Responder
+`401` conta como falha: o webhook é enviado de novo e, se as falhas continuarem, a
+URL fica pausada por um tempo.
+
+## Trocar o segredo
+
+O segredo antigo deixa de valer assim que você gera outro. Para não recusar nenhum
+webhook, aceite os dois durante a troca: confira primeiro com o novo e, se não
+bater, com o antigo.
+
+## Headers próprios
+
+Além da assinatura, ou no lugar dela, você pode definir até 10 headers para a D-API
+enviar em todos os webhooks, como `Authorization: Bearer ...`.
+
+- Nome com letras, números e hífen. Valor com até 2.000 caracteres, sem acento nem
+  quebra de linha. Todos somados, até 4 KB.
+- Não é possível usar `Host`, `Content-Length`, `Content-Type`, `Connection`,
+  `Transfer-Encoding` nem nomes que começam com `X-DAPI-`.
+- Os valores não aparecem de novo depois de salvos.
+
+<Warning>
+  Os headers vão para **todas** as URLs de webhook configuradas nas suas conexões.
+  Se alguma for de terceiros, prefira a assinatura: ela não expõe o segredo. Use
+  sempre URLs `https`.
+</Warning>
+
+## O que é assinado
+
+| Envio | Assinatura e headers |
+|-------|----------------------|
+| Eventos das conexões, oficiais e não oficiais | Sim |
+| Reenvio pelos logs, para uma URL ainda configurada na conexão | Sim |
+| [Sincronização do histórico](/whatsapp/guias/sincronizar-historico) pelo webhook | Sim |
+| Teste de webhook do painel | Sim, com o header extra `X-DAPI-Test: 1` |
+| Integrações, como DataCrazy e Meta Ads | Não |
+| Webhooks de [SMS](/sms/webhooks/visao-geral), [URA](/ura/webhooks/visao-geral) e [comandos assíncronos](/whatsapp/comandos-assincronos) | Usam o segredo do próprio canal |
+
+Se a sua URL redirecionar para outro domínio, a assinatura e os headers não são
+enviados a ele.

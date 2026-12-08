@@ -73,12 +73,13 @@ is in `data`.
 | Header | Value |
 |--------|-------|
 | `Content-Type` | `application/json` |
-| `User-Agent` | `Deliverify-Webhook/1.0` |
+| `User-Agent` | `Deliverify-WhatsApp-API/1.0` |
+| `X-DAPI-Signature` | HMAC signature of the body, if turned on |
 
 <Note>
-  This product does **not** send an HMAC signature with webhooks. To restrict the
-  origin, we recommend using a secret URL (with a token in the path) and/or validating the
-  `User-Agent` and the expected `sessionId`.
+  To confirm that a webhook came from D-API, turn on the HMAC signature or define
+  custom headers, such as `Authorization`. See
+  [Webhook security](/en/whatsapp/webhooks/seguranca).
 </Note>
 
 ## Delivery and reliability

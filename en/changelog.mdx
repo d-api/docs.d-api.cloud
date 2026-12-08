@@ -8,6 +8,20 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 8, 2026" description="Signature and custom headers in webhooks" tags={["WhatsApp", "API", "Webhooks"]}>
+  Connection webhooks can be sent with an **HMAC signature** (`X-DAPI-Signature`) and
+  with **custom headers**, such as `Authorization`. The setting is per account, applies
+  to official and unofficial connections and is optional. See
+  [Webhook security](/en/whatsapp/webhooks/seguranca).
+
+  `POST /api/v1/sessions/{sessionId}/webhook` is **deprecated**: it stores a field that
+  delivery does not use. To change the webhook, use
+  `POST /api/v1/sessions/{sessionId}/webhook-config`, whose documentation was fixed.
+
+  **Changed:** on both routes, a missing session answers HTTP `404` and an internal
+  failure answers `500`. Before, both answered `200` with the code in the body.
+</Update>
+
 <Update label="Dec 7, 2026" description="Call recordings in Opus" tags={["WhatsApp", "IVR", "Webhooks"]}>
   **Changed:** stream call recordings move from WAV to **WebM with Opus**, about 12
   times smaller. The `call.audio` fields are the same; the values change: `mimetype`

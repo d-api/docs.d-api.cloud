@@ -8,6 +8,20 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="8 dez 2026" description="Assinatura e headers próprios nos webhooks" tags={["WhatsApp", "API", "Webhooks"]}>
+  Os webhooks das conexões podem sair com **assinatura HMAC** (`X-DAPI-Signature`) e
+  com **headers próprios**, como `Authorization`. A configuração é por conta, vale
+  para conexões oficiais e não oficiais e é opcional. Veja
+  [Segurança dos webhooks](/whatsapp/webhooks/seguranca).
+
+  `POST /api/v1/sessions/{sessionId}/webhook` está **descontinuada**: ela grava um
+  campo que o envio não usa. Para mudar o webhook, use
+  `POST /api/v1/sessions/{sessionId}/webhook-config`, cuja documentação foi corrigida.
+
+  **Alterado:** nessas duas rotas, sessão inexistente responde HTTP `404` e falha
+  interna responde `500`. Antes, as duas respondiam `200` com o código no corpo.
+</Update>
+
 <Update label="7 dez 2026" description="Gravações de chamada em Opus" tags={["WhatsApp", "URA", "Webhooks"]}>
   **Alterado:** as gravações de chamada por stream passam de WAV para
   **WebM com Opus**, cerca de 12 vezes menores. Os campos do `call.audio` são os
