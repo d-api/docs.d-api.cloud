@@ -8,6 +8,19 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 7, 2026" description="Call recordings in Opus" tags={["WhatsApp", "IVR", "Webhooks"]}>
+  **Changed:** stream call recordings move from WAV to **WebM with Opus**, about 12
+  times smaller. The `call.audio` fields are the same; the values change: `mimetype`
+  is now `audio/webm`, URLs end in `.webm` and `sizeBytes` shrinks. If your
+  integration assumes `.wav` or `audio/wav`, read `mimetype` instead.
+
+  `call.audio` arrives after the conversion, which takes longer the longer the call is:
+  it can take several minutes.
+  The WebSocket `recording` event carries fixed links, with no extension, that move
+  from WAV to WebM. Older recordings stay in WAV, at the same URLs. Details in
+  [Calls (VoIP)](/en/whatsapp/webhooks/chamadas).
+</Update>
+
 <Update label="Dec 2, 2026" description="On-demand history at the webhook" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/history/full-sync` can deliver the **new** messages fetched by
   the sweep to the webhook, in the `history.on_demand.messages` event, in

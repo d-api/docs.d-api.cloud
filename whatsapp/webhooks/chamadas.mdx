@@ -295,7 +295,9 @@ saída foi iniciada.
 
 Um **único evento ao final** da chamada, com as URLs da gravação. Ocorre no modo
 stream (`POST /calls/stream`) **apenas para chamadas atendidas** — chamadas que
-não foram atendidas não geram gravação nem este evento.
+não foram atendidas não geram gravação nem este evento. Chega depois do
+`call.ended`, quando o áudio termina de ser convertido. A espera cresce com a duração
+da chamada e pode passar de alguns minutos.
 
 ```json
 {
@@ -304,16 +306,16 @@ não foram atendidas não geram gravação nem este evento.
   "data": {
     "callId": "ABCD1234",
     "files": {
-      "full": "https://.../calls/ABCD1234.wav",
-      "sender": "https://.../calls/ABCD1234-sender.wav",
-      "recipient": "https://.../calls/ABCD1234-recipient.wav"
+      "full": "https://.../calls/ABCD1234.webm",
+      "sender": "https://.../calls/ABCD1234-sender.webm",
+      "recipient": "https://.../calls/ABCD1234-recipient.webm"
     },
-    "url": "https://.../calls/ABCD1234.wav",
+    "url": "https://.../calls/ABCD1234.webm",
     "durationMs": 12000,
-    "sizeBytes": 384044,
-    "mimetype": "audio/wav"
+    "sizeBytes": 31600,
+    "mimetype": "audio/webm"
   },
-  "timestamp": "2026-05-26T12:35:40.000Z"
+  "timestamp": "2026-05-26T12:35:46.000Z"
 }
 ```
 
@@ -322,7 +324,7 @@ não foram atendidas não geram gravação nem este evento.
 </ResponseField>
 
 <ResponseField name="files" type="object">
-  Faixas de áudio mono 16kHz:
+  Faixas de áudio mono, em WebM com Opus:
   <Expandable title="files">
     <ResponseField name="full" type="string">
       Mixagem completa da chamada.
@@ -349,12 +351,24 @@ não foram atendidas não geram gravação nem este evento.
 </ResponseField>
 
 <ResponseField name="mimetype" type="string">
-  Tipo do arquivo (`audio/wav`).
+  Tipo dos arquivos: `audio/webm`. Se a conversão falhar, vem `audio/wav`.
 </ResponseField>
 
 <ResponseField name="phone" type="string | null">
   Telefone da outra ponta, só dígitos.
 </ResponseField>
+
+<Note>
+  Use o `mimetype` para saber o formato, sem fixar `.wav`: as gravações até 7 dez
+  2026 continuam em WAV. O WebM/Opus toca no Chrome, Edge, Firefox e Safari (iOS
+  17.4 ou mais novo) e é aceito pelos principais serviços de transcrição.
+  Para converter: `ffmpeg -i gravacao.webm gravacao.wav`.
+</Note>
+
+<Note>
+  Guarde as URLs deste evento. Entre o fim da chamada e o `call.audio`,
+  `GET /api/v1/calls/:callId` mostra um WAV provisório, apagado depois de 24 horas.
+</Note>
 
 ## `call.accepted` / `call.rejected`
 
