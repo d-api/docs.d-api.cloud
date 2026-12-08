@@ -621,7 +621,8 @@ webhooks e a gravação. Em ligações por stream, `bulkCallId` vem sempre `null
 </Note>
 
 O `call.audio` traz a gravação, como o evento `recording` do WebSocket, e chega
-também quando o WebSocket já fechou:
+também quando o WebSocket já fechou. Vem depois da conversão, que pode levar minutos
+em ligações longas:
 
 ```json
 {
