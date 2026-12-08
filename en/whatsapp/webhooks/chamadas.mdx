@@ -296,8 +296,8 @@ on the last chunk.
 
 A **single event at the end** of the call, with the recording URLs. It happens
 in stream mode (`POST /calls/stream`) **only for answered calls** — calls that
-were not answered generate neither a recording nor this event. It arrives seconds
-after `call.ended`, once the audio is converted.
+were not answered generate neither a recording nor this event. It arrives after
+`call.ended` (seconds, or a few minutes on long calls), once the audio is converted.
 
 ```json
 {

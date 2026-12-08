@@ -14,8 +14,9 @@ update on your side.
   is now `audio/webm`, URLs end in `.webm` and `sizeBytes` shrinks. If your
   integration assumes `.wav` or `audio/wav`, read `mimetype` instead.
 
-  `call.audio` and the WebSocket `recording` event arrive a few seconds later, after
-  the conversion. Older recordings stay in WAV, at the same URLs. Details in
+  `call.audio` arrives after the conversion: seconds, or a few minutes on long calls.
+  The WebSocket `recording` event carries fixed links, with no extension, that move
+  from WAV to WebM. Older recordings stay in WAV, at the same URLs. Details in
   [Calls (VoIP)](/en/whatsapp/webhooks/chamadas).
 </Update>
 

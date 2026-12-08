@@ -563,9 +563,8 @@ Calls](/en/whatsapp/ligacoes/stream).
 
 ## Recording
 
-Every **answered** call is recorded. After `ended`, the server converts the
-recording, sends the URLs and closes the WebSocket. It usually takes seconds; keep
-it open until then:
+Every **answered** call is recorded. After `ended`, the server sends the
+URLs and closes the WebSocket. Keep it open until then:
 
 ```json
 {
@@ -576,8 +575,9 @@ it open until then:
 ```
 
 The files are WebM with Opus, mono (~160 KB per minute): `full` is the mix,
-`sender` is your side and `recipient` is the phone. If the conversion takes longer
-than 30 seconds, the event carries WAV. The recording is also available later at
+`sender` is your side and `recipient` is the phone. The URLs in this event are
+fixed and safe to store: they serve WAV until the conversion ends and WebM after
+that. They have no extension; read the `Content-Type`. The recording is also available later at
 `GET /api/v1/calls/:callId`. Accounts with media storage disabled have no
 recording.
 

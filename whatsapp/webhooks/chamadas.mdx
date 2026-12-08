@@ -295,8 +295,8 @@ saída foi iniciada.
 
 Um **único evento ao final** da chamada, com as URLs da gravação. Ocorre no modo
 stream (`POST /calls/stream`) **apenas para chamadas atendidas** — chamadas que
-não foram atendidas não geram gravação nem este evento. Chega segundos depois do
-`call.ended`, quando o áudio termina de ser convertido.
+não foram atendidas não geram gravação nem este evento. Chega depois do
+`call.ended` (segundos, ou alguns minutos em ligações longas), quando o áudio termina de ser convertido.
 
 ```json
 {

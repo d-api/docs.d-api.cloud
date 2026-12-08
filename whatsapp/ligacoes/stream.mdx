@@ -431,9 +431,8 @@ Todo o áudio, nos dois sentidos, segue exatamente este formato:
 
 ## Gravação
 
-Por padrão a chamada por stream é gravada. Depois do `ended`, o servidor converte a
-gravação, envia as URLs e fecha o WebSocket. Costuma levar segundos; mantenha-o
-aberto até lá:
+Por padrão a chamada por stream é gravada. Depois do `ended`, o
+servidor envia as URLs e fecha o WebSocket. Mantenha-o aberto até lá:
 
 ```json
 {
@@ -444,8 +443,9 @@ aberto até lá:
 ```
 
 Os arquivos são WebM com Opus, mono, ~160 KB por minuto (`full` = mixagem,
-`sender`/`recipient` = lados separados). Se a conversão passar de 30 segundos, o
-evento traz WAV. A mesma gravação também fica disponível depois em
+`sender`/`recipient` = lados separados). As URLs deste evento são
+fixas e podem ser guardadas: servem WAV até a conversão terminar e WebM depois. Não
+têm extensão; use o `Content-Type`. A mesma gravação também fica disponível depois em
 `GET /api/v1/calls/:callId`.
 
 Para não gravar, envie `"record": false` no `POST /calls/stream`:

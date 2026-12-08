@@ -15,8 +15,9 @@ ajuste na sua integração.
   `.webm` e `sizeBytes` diminui. Se a sua integração fixa `.wav` ou `audio/wav`,
   passe a usar o `mimetype`.
 
-  O `call.audio` e o evento `recording` do WebSocket chegam alguns segundos mais
-  tarde, depois da conversão. Gravações antigas continuam em WAV, nas mesmas URLs.
+  O `call.audio` chega depois da conversão: segundos, ou alguns minutos em ligações
+  longas. O evento `recording` do WebSocket traz links fixos, sem extensão, que
+  passam de WAV para WebM. Gravações antigas continuam em WAV, nas mesmas URLs.
   Detalhes em [Chamadas (VoIP)](/whatsapp/webhooks/chamadas).
 </Update>
 
