@@ -1,0 +1,34 @@
+---
+title: "Send video"
+description: "Send a message with a video, an optional caption and round video."
+openapi: "/api-reference/openapi.en.json POST /api/v1/messages/send/video"
+---
+
+Sends a video to the recipient. The `video` field accepts a **public URL**
+or the content in **base64**. Use `caption` for the caption and `ptv: true` to
+send it as a round video.
+
+## View once
+
+Send `viewOnce: true` to send the video as **view once**: the recipient opens it
+once and the media disappears from the chat. The field is optional and defaults
+to `false`; without it, the send works as usual.
+
+```json Body
+{
+  "sessionId": "minha-sessao",
+  "to": "5511999999999",
+  "video": "https://exemplo.com/video.mp4",
+  "caption": "Só pode ver uma vez",
+  "viewOnce": true
+}
+```
+
+`viewOnce: true` answers HTTP `400` where view once does not exist:
+
+- on documents and stickers (`/send/document` and `/send/sticker`);
+- on round videos (`ptv: true`);
+- on **Official API** connections.
+
+In the [`messages.sent`](/en/whatsapp/webhooks/messages-sent) webhook, the message
+arrives with `media_data.is_view_once: true`.

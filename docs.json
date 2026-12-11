@@ -178,8 +178,8 @@
                 "pages": [
                   "api-reference/endpoints/enviar-texto",
                   "api-reference/endpoints/enviar-imagem",
-                  "POST /api/v1/messages/send/video",
-                  "POST /api/v1/messages/send/audio",
+                  "api-reference/endpoints/enviar-video",
+                  "api-reference/endpoints/enviar-audio",
                   "POST /api/v1/messages/send/document",
                   "POST /api/v1/messages/send/sticker",
                   "POST /api/v1/messages/send/location",
@@ -592,8 +592,8 @@
                 "pages": [
                   "en/api-reference/endpoints/enviar-texto",
                   "en/api-reference/endpoints/enviar-imagem",
-                  "POST /api/v1/messages/send/video",
-                  "POST /api/v1/messages/send/audio",
+                  "en/api-reference/endpoints/enviar-video",
+                  "en/api-reference/endpoints/enviar-audio",
                   "POST /api/v1/messages/send/document",
                   "POST /api/v1/messages/send/sticker",
                   "POST /api/v1/messages/send/location",

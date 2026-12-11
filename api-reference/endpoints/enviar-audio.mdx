@@ -1,0 +1,37 @@
+---
+title: "Enviar áudio"
+description: "Envie um áudio ou uma nota de voz."
+openapi: "/api-reference/openapi.json POST /api/v1/messages/send/audio"
+---
+
+Envia um áudio para o destinatário. O campo `audio` aceita uma **URL pública**
+ou o conteúdo em **base64**. Use `ptt: true` para mandar como nota de voz.
+
+## Visualização única
+
+Envie `viewOnce: true` para mandar o áudio com **visualização única**: o destinatário
+abre uma vez e a mídia some da conversa. O campo é opcional e o padrão é `false`;
+sem ele, o envio segue normal.
+
+<Note>
+  O WhatsApp só tem visualização única para **nota de voz**. Com `viewOnce: true`,
+  o áudio sai como nota de voz (`ptt: true`), mesmo que você mande `ptt: false`.
+</Note>
+
+```json Body
+{
+  "sessionId": "minha-sessao",
+  "to": "5511999999999",
+  "audio": "https://exemplo.com/audio.ogg",
+  "viewOnce": true
+}
+```
+
+`viewOnce: true` responde HTTP `400` quando a visualização única não existe:
+
+- em documento e figurinha (`/send/document` e `/send/sticker`);
+- em vídeo circular (`ptv: true`);
+- em conexões da **API Oficial**.
+
+No webhook [`messages.sent`](/whatsapp/webhooks/messages-sent), a mensagem chega
+com `media_data.is_view_once: true`.

@@ -11,3 +11,28 @@ ou o conteúdo em **base64**. Use `caption` para adicionar uma legenda.
   Formatos suportados incluem JPEG e PNG. Para arquivos grandes, prefira enviar
   por URL — é mais rápido e evita payloads pesados.
 </Note>
+
+## Visualização única
+
+Envie `viewOnce: true` para mandar a imagem com **visualização única**: o destinatário
+abre uma vez e a mídia some da conversa. O campo é opcional e o padrão é `false`;
+sem ele, o envio segue normal.
+
+```json Body
+{
+  "sessionId": "minha-sessao",
+  "to": "5511999999999",
+  "image": "https://exemplo.com/foto.jpg",
+  "caption": "Só pode ver uma vez",
+  "viewOnce": true
+}
+```
+
+`viewOnce: true` responde HTTP `400` quando a visualização única não existe:
+
+- em documento e figurinha (`/send/document` e `/send/sticker`);
+- em vídeo circular (`ptv: true`);
+- em conexões da **API Oficial**.
+
+No webhook [`messages.sent`](/whatsapp/webhooks/messages-sent), a mensagem chega
+com `media_data.is_view_once: true`.
