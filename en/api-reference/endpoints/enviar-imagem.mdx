@@ -11,3 +11,28 @@ or the content in **base64**. Use `caption` to add a caption.
   Supported formats include JPEG and PNG. For large files, prefer sending
   by URL — it is faster and avoids heavy payloads.
 </Note>
+
+## View once
+
+Send `viewOnce: true` to send the image as **view once**: the recipient opens it
+once and the media disappears from the chat. The field is optional and defaults
+to `false`; without it, the send works as usual.
+
+```json Body
+{
+  "sessionId": "minha-sessao",
+  "to": "5511999999999",
+  "image": "https://exemplo.com/foto.jpg",
+  "caption": "Só pode ver uma vez",
+  "viewOnce": true
+}
+```
+
+`viewOnce: true` answers HTTP `400` where view once does not exist:
+
+- on documents and stickers (`/send/document` and `/send/sticker`);
+- on round videos (`ptv: true`);
+- on **Official API** connections.
+
+In the [`messages.sent`](/en/whatsapp/webhooks/messages-sent) webhook, the message
+arrives with `media_data.is_view_once: true`.

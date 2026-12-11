@@ -8,6 +8,26 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 11, 2026" description="View once sends" tags={["WhatsApp", "API", "Webhooks"]}>
+  `POST /api/v1/messages/send/image`, `/send/video` and `/send/audio` accept
+  `viewOnce` (boolean, optional, default `false`) to send the media as
+  **view once**. On audio, the media goes out as a voice note (`ptt: true`).
+
+  `viewOnce: true` answers `400` on documents, stickers, round videos
+  (`ptv: true`) and Official API connections. In the `messages.sent` webhook, the
+  message arrives with `media_data.is_view_once: true`. Without `viewOnce`, nothing
+  changes. Details in [Send image](/en/api-reference/endpoints/enviar-imagem#view-once).
+
+  ```json POST /api/v1/messages/send/image
+  {
+    "sessionId": "minha-sessao",
+    "to": "5511999999999",
+    "image": "https://exemplo.com/foto.jpg",
+    "viewOnce": true
+  }
+  ```
+</Update>
+
 <Update label="Dec 8, 2026" description="Signature and custom headers in webhooks" tags={["WhatsApp", "API", "Webhooks"]}>
   Connection webhooks can be sent with an **HMAC signature** (`X-DAPI-Signature`) and
   with **custom headers**, such as `Authorization`. The setting is per account, applies
