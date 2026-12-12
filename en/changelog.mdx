@@ -8,6 +8,17 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 12, 2026" description="messages.history event" tags={["WhatsApp", "Webhooks"]}>
+  New optional event **`messages.history`**: history messages (pairing
+  backfill, on-demand history and `POST /api/v1/history/sync`) arrive in
+  batches of up to 100, separate from new messages, for those who enable the
+  event on the session's webhook or RabbitMQ. Subscribers get no history in
+  `messages.received`.
+
+  If you do not enable it, nothing changes: the payload stays the same. Details
+  in [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao#messages-history).
+</Update>
+
 <Update label="Dec 11, 2026" description="View once sends" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/messages/send/image`, `/send/video` and `/send/audio` accept
   `viewOnce` (boolean, optional, default `false`) to send the media as
