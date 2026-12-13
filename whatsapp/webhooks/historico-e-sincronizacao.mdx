@@ -23,6 +23,7 @@ processo.
 | `history.messages.sent` | Convertido para `messages.received` com `fromMe: true` (apenas recentes < 5 min) | Sim (mantém o nome original) |
 | `history_sync` | Sim | Sim |
 | `history_sync.progress` | Sim, se ativado (desligado por padrão) | Sim, se ativado (desligado por padrão) |
+| `messages.history` | Sim, se ativado (desligado por padrão) | Sim, se ativado (desligado por padrão) |
 | `history.on_demand.messages` | Só nos pedidos de histórico sob demanda feitos com `webhookUrl` ou `webhook: true` (não assinável) | Não |
 | `appstate.agent.update` | Sim | Sim |
 
@@ -186,6 +187,121 @@ Chega no [envelope comum](/whatsapp/webhooks/visao-geral#envelope-comum):
 
 <ResponseField name="chunkOrder" type="number | null" required>
   Ordem do chunk do histórico que gerou o evento. Pode vir `null`.
+</ResponseField>
+
+## `messages.history`
+
+Entrega as mensagens do **histórico em lote**, num evento próprio, separado das
+mensagens novas. Quem assina recebe o histórico só por ele: nada de histórico
+chega em `messages.received`, e automações que reagem a mensagem nova não
+disparam com mensagem antiga. Disponível só em conexões **não oficiais**.
+
+<Note>
+  Evento **opcional e desligado por padrão**: só é enviado se você ativar
+  `messages.history` na configuração de webhook ou de RabbitMQ da sessão. Quem
+  não ativar continua recebendo exatamente o mesmo de antes, com o mesmo
+  payload.
+</Note>
+
+### Quando dispara
+
+- No **backfill do pareamento** e no
+  [histórico sob demanda](#histórico-sob-demanda): cada lote recebido do celular
+  vira um ou mais eventos, com **até 100 mensagens** cada, na ordem em que o
+  WhatsApp entregou.
+- No **sync em massa**
+  ([`POST /api/v1/history/sync`](/api-reference/histórico/sincronizar-histórico-bulk-via-webhook-no-formato-d-api)):
+  cada mensagem gravada sai como um `messages.history` com um item em
+  `data.messages`, na URL de `messages.history` (ou na `webhookUrl` do pedido),
+  e não mais como `messages.received`.
+- A mensagem enviada de outro dispositivo que chega pelo histórico
+  (`history.messages.sent`) vai só dentro do lote. Ela deixa de sair também como
+  `messages.received`.
+
+Mensagens de mídia, de protocolo e sem conteúdo ficam de fora, como já acontece
+na gravação do histórico.
+
+### Quem recebe o quê
+
+| Origem | Sem `messages.history` | Com `messages.history` |
+|--------|------------------------|------------------------|
+| Backfill do pareamento e histórico sob demanda | Nada no webhook (igual a antes) | `messages.history` em lotes de até 100 |
+| `POST /api/v1/history/sync` | `messages.received`, uma requisição por mensagem (igual a antes) | `messages.history`, uma requisição por mensagem |
+| `history.messages.sent` recente (< 5 min) | `messages.received` com `fromMe: true` (igual a antes) | Só dentro de `messages.history` |
+| `history.on_demand.messages` | Igual a antes | Igual a antes |
+
+<Warning>
+  Conexões com a **integração DataCrazy** não recebem `messages.history`, mesmo
+  que o evento esteja ativado: a integração recebe o histórico pelos mesmos
+  eventos de sempre.
+</Warning>
+
+### Como ativar
+
+No webhook, ative o evento com `POST /api/v1/sessions/:sessionId/webhook-config`:
+
+```json
+{
+  "enabled": true,
+  "type": "per_event",
+  "events": {
+    "messages.received": {
+      "enabled": true,
+      "webhookUrl": "https://seu.webhook.com/mensagens"
+    },
+    "messages.history": {
+      "enabled": true,
+      "webhookUrl": "https://seu.webhook.com/historico"
+    }
+  }
+}
+```
+
+No RabbitMQ, ative com `POST /api/v1/sessions/:sessionId/rabbitmq-config`,
+incluindo `"messages.history": { "enabled": true }` em `events`.
+
+<Warning>
+  Mantenha em `events` os eventos que você já recebe, para não desligá-los ao
+  salvar a configuração.
+</Warning>
+
+### Payload
+
+Chega no [envelope comum](/whatsapp/webhooks/visao-geral#envelope-comum):
+
+```json
+{
+  "event": "messages.history",
+  "sessionId": "minha-sessao",
+  "data": {
+    "messages": [
+      {
+        "id": "3EB0A1B2C3D4E5F60718",
+        "type": "text",
+        "message": "Mensagem antiga recuperada pelo histórico",
+        "timestamp": 1767225600000,
+        "fromMe": false,
+        "from_me": false,
+        "is_group": false,
+        "group_name": "",
+        "from": { "jid": "5511999999999@s.whatsapp.net", "name": "Cliente Exemplo" },
+        "from_name": "Cliente Exemplo",
+        "push_name": "Cliente Exemplo",
+        "to": { "jid": "5511999999999@s.whatsapp.net", "name": "Cliente Exemplo" },
+        "sender_jid": "5511999999999@s.whatsapp.net",
+        "chat_jid": "5511999999999@s.whatsapp.net"
+      }
+    ]
+  },
+  "timestamp": "2026-12-12T15:00:00.000Z",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+<ResponseField name="messages" type="object[]" required>
+  Até 100 mensagens do histórico, cada uma no formato do `data` de
+  [`messages.received`](/whatsapp/webhooks/messages-received). Sem mídia: a
+  mídia do histórico não é gravada. No sync em massa, vem com um item.
 </ResponseField>
 
 ## Histórico sob demanda

@@ -8,6 +8,17 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="12 dez 2026" description="Evento messages.history" tags={["WhatsApp", "Webhooks"]}>
+  Evento novo e opcional **`messages.history`**: as mensagens do histórico
+  (backfill do pareamento, histórico sob demanda e `POST /api/v1/history/sync`)
+  chegam em lotes de até 100, separadas das mensagens novas, para quem ativar o
+  evento no webhook ou no RabbitMQ da sessão. Quem ativa não recebe histórico em
+  `messages.received`.
+
+  Sem ativar, nada muda: o payload continua o mesmo. Detalhes em
+  [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao#messages-history).
+</Update>
+
 <Update label="11 dez 2026" description="Envio com visualização única" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/messages/send/image`, `/send/video` e `/send/audio` aceitam
   `viewOnce` (boolean, opcional, padrão `false`) para enviar a mídia com
