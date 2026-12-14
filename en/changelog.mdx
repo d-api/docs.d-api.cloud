@@ -8,6 +8,26 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 13, 2026" description="Edit and mute channels" tags={["WhatsApp", "API"]}>
+  Two new channel (newsletter) routes:
+
+  - `POST /api/v1/newsletters/update` changes the name, description, picture
+    and reaction mode (`all`, `basic` or `none`) of a channel the connection
+    owns or administers. Only the fields you send change. See
+    [Edit channel](/en/api-reference/endpoints/editar-canal).
+  - `POST /api/v1/newsletters/mute` mutes or unmutes a channel's notifications
+    on the connection. See [Mute channel](/en/api-reference/endpoints/silenciar-canal).
+
+  ```json POST /api/v1/newsletters/update
+  {
+    "sessionId": "my-session",
+    "newsletterId": "120363400000000001@newsletter",
+    "name": "Example Store News",
+    "reactionCodes": "basic"
+  }
+  ```
+</Update>
+
 <Update label="Dec 12, 2026" description="messages.history event" tags={["WhatsApp", "Webhooks"]}>
   New optional event **`messages.history`**: history messages (pairing
   backfill, on-demand history and `POST /api/v1/history/sync`) arrive in

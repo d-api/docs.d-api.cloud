@@ -8,6 +8,25 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="13 dez 2026" description="Editar e silenciar canais" tags={["WhatsApp", "API"]}>
+  Duas rotas novas para canais (newsletters):
+
+  - `POST /api/v1/newsletters/update` muda nome, descrição, foto e modo de
+    reações (`all`, `basic` ou `none`) de um canal em que a conexão é dona ou
+    admin. Só os campos enviados mudam. Veja [Editar canal](/api-reference/endpoints/editar-canal).
+  - `POST /api/v1/newsletters/mute` silencia ou reativa as notificações de um
+    canal na conexão. Veja [Silenciar canal](/api-reference/endpoints/silenciar-canal).
+
+  ```json POST /api/v1/newsletters/update
+  {
+    "sessionId": "minha-sessao",
+    "newsletterId": "120363400000000001@newsletter",
+    "name": "Novidades da Loja Exemplo",
+    "reactionCodes": "basic"
+  }
+  ```
+</Update>
+
 <Update label="12 dez 2026" description="Evento messages.history" tags={["WhatsApp", "Webhooks"]}>
   Evento novo e opcional **`messages.history`**: as mensagens do histórico
   (backfill do pareamento, histórico sob demanda e `POST /api/v1/history/sync`)

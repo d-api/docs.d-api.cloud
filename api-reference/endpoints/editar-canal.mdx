@@ -1,0 +1,168 @@
+---
+title: "Editar canal"
+description: "Mude o nome, a descrição, a foto e as reações de um canal do WhatsApp."
+---
+
+<Note>
+  Disponível só em conexões **não oficiais**.
+</Note>
+
+Edita um canal (newsletter) em que a conexão é **dona ou admin**: nome,
+descrição, foto e modo de reações. Só os campos enviados mudam; mande pelo menos
+um. A resposta traz o canal já atualizado.
+
+```http
+POST /api/v1/newsletters/update
+```
+
+## Corpo
+
+<ParamField body="sessionId" type="string" required>
+  Sessão (conexão) dona ou admin do canal.
+</ParamField>
+
+<ParamField body="newsletterId" type="string" required>
+  ID do canal, como vem em
+  [`GET /newsletters/list`](/api-reference/newsletters/listar-newsletters):
+  `120363...@newsletter` ou só os dígitos. Grupo (`@g.us`) e contato são
+  recusados com `422`.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Novo nome, de 1 a 100 caracteres. Espaços nas pontas são removidos.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Nova descrição, até 2048 caracteres. String vazia (`""`) **remove** a descrição
+  atual.
+</ParamField>
+
+<ParamField body="picture" type="string">
+  Nova foto: URL `http(s)` ou base64. Vira um JPEG 640×640 com corte central.
+  Imagem que não abre devolve erro (o canal não muda). Não combine com
+  `removePicture`.
+</ParamField>
+
+<ParamField body="removePicture" type="boolean">
+  `true` remove a foto atual. Não combine com `picture`.
+</ParamField>
+
+<ParamField body="reactionCodes" type="string">
+  Reações dos seguidores:
+
+  | Valor | O que os seguidores podem fazer |
+  |-------|---------------------------------|
+  | `all` | reagir com qualquer emoji |
+  | `basic` | reagir só com os emojis padrão |
+  | `none` | não reagir |
+</ParamField>
+
+<ParamField body="async" type="boolean">
+  `true` enfileira o comando e responde na hora com um `commandId`. Veja
+  [Comandos assíncronos](/whatsapp/comandos-assincronos).
+</ParamField>
+
+<ParamField body="timeout" type="string">
+  Quanto esperar pela resposta do WhatsApp, em milissegundos. Padrão `60000`,
+  máximo `300000`.
+</ParamField>
+
+## Exemplo
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/newsletters/update \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "newsletterId": "120363400000000001@newsletter",
+    "name": "Novidades da Loja Exemplo",
+    "description": "Promoções e avisos da semana",
+    "reactionCodes": "basic"
+  }'
+```
+
+```js JavaScript
+const res = await fetch("https://api.d-api.cloud/api/v1/newsletters/update", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "minha-sessao",
+    newsletterId: "120363400000000001@newsletter",
+    name: "Novidades da Loja Exemplo",
+    description: "Promoções e avisos da semana",
+    reactionCodes: "basic",
+  }),
+});
+const data = await res.json();
+```
+</CodeGroup>
+
+Para tirar a foto e a descrição de uma vez:
+
+```json Body
+{
+  "sessionId": "minha-sessao",
+  "newsletterId": "120363400000000001",
+  "removePicture": true,
+  "description": ""
+}
+```
+
+## Resposta
+
+```json 200
+{
+  "success": true,
+  "commandId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+  "sessionId": "minha-sessao",
+  "message": "Newsletter updated successfully",
+  "newsletter": {
+    "id": "120363400000000001@newsletter",
+    "name": "Novidades da Loja Exemplo",
+    "description": "Promoções e avisos da semana",
+    "subscriberCount": 120,
+    "inviteLink": "https://whatsapp.com/channel/0029VaExemplo",
+    "role": "OWNER",
+    "reactionCodes": "basic"
+  },
+  "timestamp": "2026-12-13T15:00:00.000Z"
+}
+```
+
+<ResponseField name="newsletter" type="object">
+  O canal depois da edição, nos mesmos campos de `GET /newsletters/list`
+  (`id`, `name`, `description`, `subscriberCount`, `picture`, `preview`,
+  `inviteLink`, `state`, `role`), mais `reactionCodes`. Campos vazios não vêm.
+</ResponseField>
+
+<ResponseField name="newsletter.reactionCodes" type="string">
+  Modo de reações atual: `all`, `basic` ou `none`. Só vem nesta rota.
+</ResponseField>
+
+## Erros
+
+| HTTP | Quando |
+|------|--------|
+| `400` | Nenhum campo para mudar, ou `picture` junto com `removePicture`. |
+| `404` | Sessão não encontrada. |
+| `409` | Sessão não conectada. |
+| `422` | Campo inválido: `newsletterId` que não é canal, `name` vazio ou acima de 100 caracteres, `description` acima de 2048, `reactionCodes` fora de `all`, `basic` e `none`. |
+| `502` | O WhatsApp recusou. O motivo vem em `error`; por exemplo, editar um canal em que a conexão é só seguidora. |
+| `500` | Erro inesperado. |
+
+```json 400
+{
+  "success": false,
+  "error": "informe ao menos um de name, description, picture, removePicture ou reactionCodes",
+  "sessionId": "minha-sessao"
+}
+```
+
+Para silenciar as notificações de um canal, veja
+[Silenciar canal](/api-reference/endpoints/silenciar-canal). Para publicar no
+canal, veja [Publicar em canais](/whatsapp/guias/publicar-em-canais).

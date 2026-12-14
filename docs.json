@@ -291,7 +291,9 @@
                 "group": "Canais (Newsletters)",
                 "pages": [
                   "GET /api/v1/newsletters/list",
-                  "POST /api/v1/newsletters/create"
+                  "POST /api/v1/newsletters/create",
+                  "api-reference/endpoints/editar-canal",
+                  "api-reference/endpoints/silenciar-canal"
                 ]
               },
               {
@@ -705,7 +707,9 @@
                 "group": "Channels (Newsletters)",
                 "pages": [
                   "GET /api/v1/newsletters/list",
-                  "POST /api/v1/newsletters/create"
+                  "POST /api/v1/newsletters/create",
+                  "en/api-reference/endpoints/editar-canal",
+                  "en/api-reference/endpoints/silenciar-canal"
                 ]
               },
               {

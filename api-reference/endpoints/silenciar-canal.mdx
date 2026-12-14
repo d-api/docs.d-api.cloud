@@ -1,0 +1,99 @@
+---
+title: "Silenciar canal"
+description: "Silencie ou reative as notificações de um canal seguido pela conexão."
+---
+
+<Note>
+  Disponível só em conexões **não oficiais**.
+</Note>
+
+Silencia (`mute: true`) ou reativa (`mute: false`) as notificações de um canal
+(newsletter) **nesta conexão**. Não muda nada para os seguidores do canal.
+
+```http
+POST /api/v1/newsletters/mute
+```
+
+## Corpo
+
+<ParamField body="sessionId" type="string" required>
+  Sessão (conexão) que segue o canal.
+</ParamField>
+
+<ParamField body="newsletterId" type="string" required>
+  ID do canal: `120363...@newsletter` ou só os dígitos. Grupo (`@g.us`) e
+  contato são recusados com `422`.
+</ParamField>
+
+<ParamField body="mute" type="boolean" required>
+  `true` silencia as notificações do canal; `false` reativa.
+</ParamField>
+
+<ParamField body="async" type="boolean">
+  `true` enfileira o comando e responde na hora com um `commandId`. Veja
+  [Comandos assíncronos](/whatsapp/comandos-assincronos).
+</ParamField>
+
+<ParamField body="timeout" type="string">
+  Quanto esperar pela resposta do WhatsApp, em milissegundos. Padrão `60000`,
+  máximo `300000`.
+</ParamField>
+
+## Exemplo
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/newsletters/mute \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "newsletterId": "120363400000000001@newsletter",
+    "mute": true
+  }'
+```
+
+```js JavaScript
+const res = await fetch("https://api.d-api.cloud/api/v1/newsletters/mute", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "minha-sessao",
+    newsletterId: "120363400000000001@newsletter",
+    mute: true,
+  }),
+});
+const data = await res.json();
+```
+</CodeGroup>
+
+## Resposta
+
+```json 200
+{
+  "success": true,
+  "commandId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+  "sessionId": "minha-sessao",
+  "message": "Newsletter muted",
+  "newsletterId": "120363400000000001@newsletter",
+  "mute": true,
+  "timestamp": "2026-12-13T15:00:00.000Z"
+}
+```
+
+Com `mute: false`, `message` vem `Newsletter unmuted`. O estado de silenciado
+não aparece em `GET /newsletters/list`: a confirmação é o `success` desta
+resposta.
+
+## Erros
+
+| HTTP | Quando |
+|------|--------|
+| `404` | Sessão não encontrada. |
+| `409` | Sessão não conectada. |
+| `422` | `newsletterId` que não é canal, ou `mute` ausente. |
+| `502` | O WhatsApp recusou. O motivo vem em `error`. |
+| `500` | Erro inesperado. |

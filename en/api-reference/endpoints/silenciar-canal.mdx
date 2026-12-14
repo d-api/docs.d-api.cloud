@@ -1,0 +1,100 @@
+---
+title: "Mute channel"
+description: "Mute or unmute the notifications of a channel the connection follows."
+---
+
+<Note>
+  Available on **unofficial** connections only.
+</Note>
+
+Mutes (`mute: true`) or unmutes (`mute: false`) the notifications of a channel
+(newsletter) **on this connection**. Nothing changes for the channel's
+followers.
+
+```http
+POST /api/v1/newsletters/mute
+```
+
+## Body
+
+<ParamField body="sessionId" type="string" required>
+  Session (connection) that follows the channel.
+</ParamField>
+
+<ParamField body="newsletterId" type="string" required>
+  Channel ID: `120363...@newsletter` or just the digits. Groups (`@g.us`) and
+  contacts are rejected with `422`.
+</ParamField>
+
+<ParamField body="mute" type="boolean" required>
+  `true` mutes the channel's notifications; `false` unmutes them.
+</ParamField>
+
+<ParamField body="async" type="boolean">
+  `true` queues the command and answers right away with a `commandId`. See
+  [Async commands](/en/whatsapp/comandos-assincronos).
+</ParamField>
+
+<ParamField body="timeout" type="string">
+  How long to wait for WhatsApp's answer, in milliseconds. Default `60000`,
+  maximum `300000`.
+</ParamField>
+
+## Example
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/newsletters/mute \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "newsletterId": "120363400000000001@newsletter",
+    "mute": true
+  }'
+```
+
+```js JavaScript
+const res = await fetch("https://api.d-api.cloud/api/v1/newsletters/mute", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "my-session",
+    newsletterId: "120363400000000001@newsletter",
+    mute: true,
+  }),
+});
+const data = await res.json();
+```
+</CodeGroup>
+
+## Response
+
+```json 200
+{
+  "success": true,
+  "commandId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+  "sessionId": "my-session",
+  "message": "Newsletter muted",
+  "newsletterId": "120363400000000001@newsletter",
+  "mute": true,
+  "timestamp": "2026-12-13T15:00:00.000Z"
+}
+```
+
+With `mute: false`, `message` is `Newsletter unmuted`. The muted state does not
+show up in `GET /newsletters/list`: the confirmation is this response's
+`success`.
+
+## Errors
+
+| HTTP | When |
+|------|------|
+| `404` | Session not found. |
+| `409` | Session not connected. |
+| `422` | A `newsletterId` that is not a channel, or `mute` missing. |
+| `502` | WhatsApp refused. The reason is in `error`. |
+| `500` | Unexpected error. |
