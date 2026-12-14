@@ -55,7 +55,8 @@
                 "pages": [
                   "whatsapp/guias/sincronizar-historico",
                   "whatsapp/guias/publicar-em-canais",
-                  "whatsapp/guias/status-de-grupo-e-canal"
+                  "whatsapp/guias/status-de-grupo-e-canal",
+                  "whatsapp/guias/agendar-mensagem"
                 ]
               },
               {
@@ -71,7 +72,8 @@
                   "whatsapp/webhooks/grupos",
                   "whatsapp/webhooks/etiquetas",
                   "whatsapp/webhooks/chamadas",
-                  "whatsapp/webhooks/historico-e-sincronizacao"
+                  "whatsapp/webhooks/historico-e-sincronizacao",
+                  "whatsapp/webhooks/mensagens-agendadas"
                 ]
               }
             ]
@@ -190,7 +192,9 @@
                   "POST /api/v1/messages/send/reaction",
                   "POST /api/v1/messages/send/album",
                   "api-reference/endpoints/publicar-status",
-                  "api-reference/endpoints/apagar-status"
+                  "api-reference/endpoints/apagar-status",
+                  "GET /api/v1/messages/scheduled/",
+                  "DELETE /api/v1/messages/scheduled/{scheduledMessageId}"
                 ]
               },
               {
@@ -475,7 +479,8 @@
                 "pages": [
                   "en/whatsapp/guias/sincronizar-historico",
                   "en/whatsapp/guias/publicar-em-canais",
-                  "en/whatsapp/guias/status-de-grupo-e-canal"
+                  "en/whatsapp/guias/status-de-grupo-e-canal",
+                  "en/whatsapp/guias/agendar-mensagem"
                 ]
               },
               {
@@ -491,7 +496,8 @@
                   "en/whatsapp/webhooks/grupos",
                   "en/whatsapp/webhooks/etiquetas",
                   "en/whatsapp/webhooks/chamadas",
-                  "en/whatsapp/webhooks/historico-e-sincronizacao"
+                  "en/whatsapp/webhooks/historico-e-sincronizacao",
+                  "en/whatsapp/webhooks/mensagens-agendadas"
                 ]
               }
             ]
@@ -610,7 +616,9 @@
                   "POST /api/v1/messages/send/reaction",
                   "POST /api/v1/messages/send/album",
                   "en/api-reference/endpoints/publicar-status",
-                  "en/api-reference/endpoints/apagar-status"
+                  "en/api-reference/endpoints/apagar-status",
+                  "GET /api/v1/messages/scheduled/",
+                  "DELETE /api/v1/messages/scheduled/{scheduledMessageId}"
                 ]
               },
               {

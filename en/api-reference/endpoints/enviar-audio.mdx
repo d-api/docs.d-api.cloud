@@ -35,3 +35,9 @@ to `false`; without it, the send works as usual.
 
 In the [`messages.sent`](/en/whatsapp/webhooks/messages-sent) webhook, the message
 arrives with `media_data.is_view_once: true`.
+
+## Scheduling
+
+Audio cannot be scheduled with WhatsApp's native feature: `scheduledAt` returns
+HTTP `400` (`SCHEDULED_MESSAGE_UNSUPPORTED_TYPE`). Only text, image and video.
+See [Schedule a message](/en/whatsapp/guias/agendar-mensagem).

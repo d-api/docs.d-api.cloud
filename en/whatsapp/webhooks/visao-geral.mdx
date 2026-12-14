@@ -151,6 +151,10 @@ is in `data`.
 | `call.connected` | Outgoing call connected | [Calls (VoIP)](/en/whatsapp/webhooks/chamadas) |
 | `call.ended` | Outgoing call ended | [Calls (VoIP)](/en/whatsapp/webhooks/chamadas) |
 | `call.audio` | Call audio (chunks or recording) | [Calls (VoIP)](/en/whatsapp/webhooks/chamadas) |
+| `scheduled_message.created` | Message scheduled (through the API or on the phone) | [Scheduled messages](/en/whatsapp/webhooks/mensagens-agendadas) |
+| `scheduled_message.canceled` | Scheduled message canceled | [Scheduled messages](/en/whatsapp/webhooks/mensagens-agendadas) |
+| `scheduled_message.delivered` | Scheduled message delivered at the set time | [Scheduled messages](/en/whatsapp/webhooks/mensagens-agendadas) |
+| `scheduled_message.failed` | Scheduled message not delivered | [Scheduled messages](/en/whatsapp/webhooks/mensagens-agendadas) |
 | `history.message.upsert` | History message (RabbitMQ only) | [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao) |
 | `history.message.received` | Received message from history (RabbitMQ only) | [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao) |
 | `history.messages.sent` | Sent message from history (converted in the webhook) | [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao) |

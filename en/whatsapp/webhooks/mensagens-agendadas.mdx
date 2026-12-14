@@ -1,0 +1,80 @@
+---
+title: "Scheduled message events"
+description: "Creation, cancellation, delivery and failure of messages scheduled with WhatsApp's native feature."
+---
+
+Events of WhatsApp's [native scheduling](/en/whatsapp/guias/agendar-mensagem),
+delivered to the **per-session** webhook with the [common envelope](/en/whatsapp/webhooks/visao-geral)
+`{ event, sessionId, data, timestamp, traceId? }`.
+
+<Note>
+  The four events are **off by default**: enable each one in the connection's
+  webhook settings. They only exist on unofficial connections.
+</Note>
+
+| Event | When |
+|-------|------|
+| `scheduled_message.created` | Scheduled through the API or on the phone |
+| `scheduled_message.canceled` | Canceled through the API or on the phone |
+| `scheduled_message.delivered` | WhatsApp delivered the message at the set time |
+| `scheduled_message.failed` | WhatsApp could not deliver it at the set time |
+
+When a **contact** schedules a message to your connection, none of these events
+is sent: the message only shows up at the set time, as
+[`messages.received`](/en/whatsapp/webhooks/messages-received).
+
+On delivery, the message also arrives in [`messages.sent`](/en/whatsapp/webhooks/messages-sent)
+with the **same `id`** as the `scheduledMessageId`. Use that ID to link both events.
+
+<Warning>
+  Delivery receipts (`message.delivered`) for a scheduled message arrive when it
+  is scheduled, not at the set time. To know when it was delivered, use
+  `scheduled_message.delivered`.
+</Warning>
+
+## `data` fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `scheduledMessageId` | string | WhatsApp message ID. Used to cancel; it is the `id` of the delivered message |
+| `chatId` | string | Chat JID (`@s.whatsapp.net`, `@lid` or `@g.us`) |
+| `phone` | string | Contact number. Only present when `chatId` ends in `@s.whatsapp.net` |
+| `messageType` | string | `text`, `image` or `video`, when WhatsApp reports it |
+| `fromMe` | boolean | `true` for the connection's own scheduled messages |
+| `scheduledAt` | string | Delivery time (ISO 8601, UTC), when WhatsApp reports it |
+| `canceledAt` | string | Only in `scheduled_message.canceled`, when WhatsApp reports it |
+| `deliveredAt` | string | Only in `scheduled_message.delivered` |
+| `reason` | string | Only in `scheduled_message.failed`. WhatsApp's text, no fixed format |
+
+## Example
+
+```json scheduled_message.created
+{
+  "event": "scheduled_message.created",
+  "sessionId": "my-session",
+  "data": {
+    "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "5511999999999@s.whatsapp.net",
+    "phone": "5511999999999",
+    "messageType": "text",
+    "fromMe": true,
+    "scheduledAt": "2026-12-20T12:00:00.000Z"
+  },
+  "timestamp": "2026-12-14T12:00:00.312Z"
+}
+```
+
+```json scheduled_message.delivered
+{
+  "event": "scheduled_message.delivered",
+  "sessionId": "my-session",
+  "data": {
+    "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "5511999999999@s.whatsapp.net",
+    "phone": "5511999999999",
+    "fromMe": true,
+    "deliveredAt": "2026-12-20T12:00:01.000Z"
+  },
+  "timestamp": "2026-12-20T12:00:01.204Z"
+}
+```

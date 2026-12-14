@@ -35,3 +35,9 @@ sem ele, o envio segue normal.
 
 No webhook [`messages.sent`](/whatsapp/webhooks/messages-sent), a mensagem chega
 com `media_data.is_view_once: true`.
+
+## Agendamento
+
+Áudio não pode ser agendado com o recurso nativo do WhatsApp: `scheduledAt`
+responde HTTP `400` (`SCHEDULED_MESSAGE_UNSUPPORTED_TYPE`). Só texto, imagem e
+vídeo. Veja [Agendar mensagem](/whatsapp/guias/agendar-mensagem).

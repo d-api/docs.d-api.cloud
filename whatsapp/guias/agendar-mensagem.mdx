@@ -1,0 +1,145 @@
+---
+title: "Agendar mensagem"
+description: "Agende texto, imagem ou vídeo com o recurso nativo do WhatsApp, liste e cancele os agendamentos."
+---
+
+O WhatsApp tem o recurso **Programar mensagem**: a mensagem vai ao servidor do
+WhatsApp na hora em que você agenda, e o próprio WhatsApp a entrega no horário
+marcado. Ela sai **mesmo com a conexão desconectada ou reiniciando** naquele
+momento, porque não depende de fila da D-API.
+
+<Note>
+  Isto é diferente do `scheduledAt` das **campanhas**, de **SMS** e de **voz**.
+  Esses são disparos agendados pela fila da D-API, que precisa da conexão no ar
+  na hora do disparo. Eles não mudam.
+</Note>
+
+## Agendar
+
+Envie `scheduledAt` em [`/messages/send/text`](/api-reference/endpoints/enviar-texto),
+[`/send/image`](/api-reference/endpoints/enviar-imagem) ou
+[`/send/video`](/api-reference/endpoints/enviar-video). O valor é uma data
+**ISO 8601 com fuso** (`Z` ou `-03:00`, por exemplo).
+
+```json POST /api/v1/messages/send/text
+{
+  "sessionId": "minha-sessao",
+  "to": "5511999999999",
+  "text": "Bom dia! Sua consulta é amanhã às 10h.",
+  "scheduledAt": "2026-12-20T09:00:00-03:00"
+}
+```
+
+```json Resposta
+{
+  "success": true,
+  "message": "Message scheduled successfully",
+  "sessionId": "minha-sessao",
+  "to": "5511999999999",
+  "messageId": "3EB0F1E2D3C4B5A69788",
+  "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
+  "messageType": "text",
+  "scheduled": true,
+  "scheduledAt": "2026-12-20T12:00:00.000Z"
+}
+```
+
+Guarde o `scheduledMessageId`: é com ele que você cancela, e é o mesmo `id` da
+mensagem quando ela for entregue (webhook `messages.sent`).
+
+Com `async: true`, o agendamento entra na fila de comandos e a resposta é a de
+[comandos assíncronos](/whatsapp/comandos-assincronos). O resultado chega no
+`command.result`.
+
+## Limites
+
+| Regra | Valor |
+|-------|-------|
+| Antecedência mínima | 10 minutos, contados a partir do minuto cheio atual |
+| Antecedência máxima | 14 dias |
+| Tipos | Texto, imagem e vídeo (uma mídia por mensagem) |
+| Destinos | Contatos e grupos. Canais, bots e contatos da API Oficial ficam de fora |
+| Pendentes por chat | 30 (limite do WhatsApp) |
+| Editar | Não existe. Cancele e agende de novo |
+
+A janela e o limite por chat são do WhatsApp e podem mudar sem aviso.
+
+<Warning>
+  Não disponível em conexões da **API Oficial (Cloud API)**, que não tem esse
+  recurso. Para agendar por lá, use campanhas com `scheduledAt`.
+</Warning>
+
+## Listar
+
+O WhatsApp não oferece consulta de agendamentos no servidor. A D-API registra os
+agendamentos que a conexão vê, inclusive os feitos **no celular**, e os lista em
+ordem de horário:
+
+```bash
+curl "https://api.d-api.cloud/api/v1/messages/scheduled/?sessionId=minha-sessao&limit=50" \
+  -H "Authorization: SUA_API_KEY"
+```
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
+      "chatId": "5511999999999@s.whatsapp.net",
+      "phone": "5511999999999",
+      "messageType": "text",
+      "scheduledAt": "2026-12-20T12:00:00.000Z",
+      "status": "scheduled",
+      "createdAt": "2026-12-14T12:00:00.000Z",
+      "updatedAt": "2026-12-14T12:00:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+- `status`: `scheduled` (padrão), `canceled`, `delivered` ou `failed`.
+- `chatId`: filtra por um chat (JID).
+- `limit`: de 1 a 100, padrão 50. Com mais itens, use o `nextCursor` no parâmetro `cursor`.
+
+## Cancelar
+
+```bash
+curl -X DELETE "https://api.d-api.cloud/api/v1/messages/scheduled/3EB0F1E2D3C4B5A69788?sessionId=minha-sessao" \
+  -H "Authorization: SUA_API_KEY"
+```
+
+```json
+{ "success": true, "scheduledMessageId": "3EB0F1E2D3C4B5A69788", "status": "canceled" }
+```
+
+## Webhooks
+
+Ative os eventos na configuração de webhook da conexão. Eles vêm desligados.
+
+| Evento | Quando |
+|--------|--------|
+| `scheduled_message.created` | Agendamento criado pela API ou no celular |
+| `scheduled_message.canceled` | Agendamento cancelado |
+| `scheduled_message.delivered` | O WhatsApp entregou no horário |
+| `scheduled_message.failed` | O WhatsApp não conseguiu entregar |
+
+Payloads em [Mensagens agendadas](/whatsapp/webhooks/mensagens-agendadas).
+
+## Erros
+
+| HTTP | `error` | Quando |
+|------|---------|--------|
+| 400 | `SCHEDULED_AT_INVALID` | `scheduledAt` não é ISO 8601 com fuso |
+| 400 | `SCHEDULED_AT_OUT_OF_RANGE` | Menos de 10 minutos ou mais de 14 dias à frente |
+| 400 | `SCHEDULED_AT_WITH_SEQUENTIAL` | `scheduledAt` junto com `sequential` |
+| 400 | `SCHEDULED_MESSAGE_NOT_SUPPORTED` | Conexão da API Oficial |
+| 400 | `SCHEDULED_MESSAGE_UNSUPPORTED_TYPE` | Áudio, documento ou outro tipo |
+| 400 | `SCHEDULED_MESSAGE_UNSUPPORTED_CHAT` | Canal, bot ou contato da API Oficial |
+| 400 | `SCHEDULED_MESSAGE_GROUP_NOT_ALLOWED` | A conexão não está no grupo, ou só admins enviam |
+| 400 | `SCHEDULED_MESSAGE_REJECTED` | Outra recusa do WhatsApp (motivo em `message`) |
+| 404 | `SCHEDULED_MESSAGE_NOT_FOUND` | Agendamento não existe nesta conexão |
+| 409 | `SCHEDULED_MESSAGE_LIMIT_REACHED` | 30 agendamentos pendentes neste chat |
+| 409 | `SCHEDULED_MESSAGE_NOT_CANCELABLE` | Já entregue, já cancelado ou desconhecido pela conexão |
+| 409 | `SCHEDULED_MESSAGE_UNAVAILABLE` | A conexão ainda não tem o recurso. Tente de novo mais tarde |

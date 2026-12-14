@@ -8,6 +8,20 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Next release" description="Native message scheduling" tags={["WhatsApp", "API", "Webhooks"]}>
+  `POST /api/v1/messages/send/text`, `/send/image` and `/send/video` accept
+  `scheduledAt` (ISO 8601 with a time zone offset, optional) to schedule with
+  WhatsApp's native **Schedule message** feature: the message is delivered at the
+  set time even if the connection is disconnected. Lead time goes from 10 minutes
+  to 14 days.
+
+  New routes: `GET /api/v1/messages/scheduled/` (list) and
+  `DELETE /api/v1/messages/scheduled/{scheduledMessageId}` (cancel). New optional
+  events: `scheduled_message.created`, `.canceled`, `.delivered` and `.failed`.
+  Without `scheduledAt`, nothing changes. Not available on the Official API.
+  Details in [Schedule a message](/en/whatsapp/guias/agendar-mensagem).
+</Update>
+
 <Update label="Dec 15, 2026" description="Pix key type" tags={["WhatsApp", "API"]}>
   Set the key type with `pixKeyType` in `POST /api/v1/interactive/send/pix`:
   `CPF`, `CNPJ`, `PHONE`, `EMAIL` or `EVP` (random key). Lowercase is accepted;

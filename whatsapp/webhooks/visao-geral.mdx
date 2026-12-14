@@ -152,6 +152,10 @@ fica em `data`.
 | `call.connected` | Chamada de saída conectada | [Chamadas (VoIP)](/whatsapp/webhooks/chamadas) |
 | `call.ended` | Chamada de saída encerrada | [Chamadas (VoIP)](/whatsapp/webhooks/chamadas) |
 | `call.audio` | Áudio da chamada (chunks ou gravação) | [Chamadas (VoIP)](/whatsapp/webhooks/chamadas) |
+| `scheduled_message.created` | Mensagem agendada (pela API ou no celular) | [Mensagens agendadas](/whatsapp/webhooks/mensagens-agendadas) |
+| `scheduled_message.canceled` | Agendamento cancelado | [Mensagens agendadas](/whatsapp/webhooks/mensagens-agendadas) |
+| `scheduled_message.delivered` | Mensagem agendada entregue no horário | [Mensagens agendadas](/whatsapp/webhooks/mensagens-agendadas) |
+| `scheduled_message.failed` | Mensagem agendada não entregue | [Mensagens agendadas](/whatsapp/webhooks/mensagens-agendadas) |
 | `history.message.upsert` | Mensagem do histórico (apenas RabbitMQ) | [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao) |
 | `history.message.received` | Mensagem recebida do histórico (apenas RabbitMQ) | [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao) |
 | `history.messages.sent` | Mensagem enviada do histórico (convertida no webhook) | [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao) |
