@@ -8,6 +8,30 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 13, 2026" description="Video in calls" tags={["WhatsApp", "API"]}>
+  **Opt-in, enabled per account.** In a WhatsApp call, the connection
+  can show a **pre-recorded video or image**. Upload the media with
+  `POST /api/v1/calls/media` (MP4 or WebM video up to 50 MB and 120 s; JPEG,
+  PNG or WebP image up to 10 MB). D-API prepares the `360p`, `240p` and `image`
+  versions once, and the call switches between them by itself as the network
+  changes.
+
+  Send the optional `video` object (`mediaId`, `playback`, `quality`) in
+  `/calls/place`, `/calls/stream` or `/calls/accept`, or turn video on during a
+  voice call with `POST /api/v1/calls/video`. Modes: `loop`, `once_freeze` and
+  `once_off`. Media expires after 30 days without use; each account stores up
+  to 50 media and 1 GB. Without `video`, nothing changes. Details in
+  [Video in calls](/en/whatsapp/ligacoes/video).
+
+  ```json POST /api/v1/calls/place
+  {
+    "sessionId": "my-session",
+    "phone": "5511999999999",
+    "video": { "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b", "playback": "loop" }
+  }
+  ```
+</Update>
+
 <Update label="Dec 13, 2026" description="Group and channel status" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/messages/send/status` posts a **group status** (`to`
   with `@g.us`: text, image, video or audio as a voice note) or a **channel
