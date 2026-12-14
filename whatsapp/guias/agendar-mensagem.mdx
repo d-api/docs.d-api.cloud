@@ -45,7 +45,8 @@ Envie `scheduledAt` em [`/messages/send/text`](/api-reference/endpoints/enviar-t
 ```
 
 Guarde o `scheduledMessageId`: é com ele que você cancela, e é o mesmo `id` da
-mensagem quando ela for entregue (webhook `messages.sent`).
+mensagem quando ela for entregue. A mensagem entregue chega como as enviadas pelo
+celular, em `messages.received` com `fromMe: true`.
 
 Com `async: true`, o agendamento entra na fila de comandos e a resposta é a de
 [comandos assíncronos](/whatsapp/comandos-assincronos). O resultado chega no
@@ -86,7 +87,7 @@ curl "https://api.d-api.cloud/api/v1/messages/scheduled/?sessionId=minha-sessao&
   "data": [
     {
       "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
-      "chatId": "5511999999999@s.whatsapp.net",
+      "chatId": "123456789012345@lid",
       "phone": "5511999999999",
       "messageType": "text",
       "scheduledAt": "2026-12-20T12:00:00.000Z",
@@ -142,4 +143,4 @@ Payloads em [Mensagens agendadas](/whatsapp/webhooks/mensagens-agendadas).
 | 404 | `SCHEDULED_MESSAGE_NOT_FOUND` | Agendamento não existe nesta conexão |
 | 409 | `SCHEDULED_MESSAGE_LIMIT_REACHED` | 30 agendamentos pendentes neste chat |
 | 409 | `SCHEDULED_MESSAGE_NOT_CANCELABLE` | Já entregue, já cancelado ou desconhecido pela conexão |
-| 409 | `SCHEDULED_MESSAGE_UNAVAILABLE` | A conexão ainda não tem o recurso. Tente de novo mais tarde |
+| 409 | `SCHEDULED_MESSAGE_UNAVAILABLE` | A conexão ainda não tem o recurso ou não conseguiu registrar agora. Tente de novo |

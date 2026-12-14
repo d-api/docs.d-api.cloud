@@ -45,7 +45,8 @@ Send `scheduledAt` to [`/messages/send/text`](/en/api-reference/endpoints/enviar
 ```
 
 Keep the `scheduledMessageId`: you cancel with it, and it is the message `id`
-when the message is delivered (`messages.sent` webhook).
+when the message is delivered. The delivered message arrives like the ones sent
+from the phone, in `messages.received` with `fromMe: true`.
 
 With `async: true`, the request goes to the command queue and the response is the
 [async commands](/en/whatsapp/comandos-assincronos) one. The result arrives in
@@ -86,7 +87,7 @@ curl "https://api.d-api.cloud/api/v1/messages/scheduled/?sessionId=my-session&li
   "data": [
     {
       "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
-      "chatId": "5511999999999@s.whatsapp.net",
+      "chatId": "123456789012345@lid",
       "phone": "5511999999999",
       "messageType": "text",
       "scheduledAt": "2026-12-20T12:00:00.000Z",
@@ -142,4 +143,4 @@ Payloads in [Scheduled messages](/en/whatsapp/webhooks/mensagens-agendadas).
 | 404 | `SCHEDULED_MESSAGE_NOT_FOUND` | The scheduled message does not exist on this connection |
 | 409 | `SCHEDULED_MESSAGE_LIMIT_REACHED` | 30 pending scheduled messages in this chat |
 | 409 | `SCHEDULED_MESSAGE_NOT_CANCELABLE` | Already delivered, already canceled or unknown to the connection |
-| 409 | `SCHEDULED_MESSAGE_UNAVAILABLE` | The connection does not support the feature yet. Try again later |
+| 409 | `SCHEDULED_MESSAGE_UNAVAILABLE` | The connection does not support the feature yet or could not record it now. Try again |

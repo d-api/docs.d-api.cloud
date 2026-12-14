@@ -23,8 +23,10 @@ Quando um **contato** agenda uma mensagem para a sua conexão, nenhum destes
 eventos sai: a mensagem só aparece no horário, como
 [`messages.received`](/whatsapp/webhooks/messages-received).
 
-Na entrega, a mensagem também chega em [`messages.sent`](/whatsapp/webhooks/messages-sent)
-com o **mesmo `id`** do `scheduledMessageId`. Use esse ID para ligar os dois eventos.
+Na entrega, a mensagem chega **antes** do `scheduled_message.delivered`, como as
+mensagens enviadas pelo celular: em [`messages.received`](/whatsapp/webhooks/messages-received)
+com `fromMe: true` e o **mesmo `id`** do `messageId` do agendamento. Use esse ID
+para ligar os eventos. Agendar não gera [`messages.sent`](/whatsapp/webhooks/messages-sent).
 
 <Warning>
   Os recibos de entrega (`message.delivered`) de uma mensagem agendada chegam no
@@ -36,15 +38,14 @@ com o **mesmo `id`** do `scheduledMessageId`. Use esse ID para ligar os dois eve
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|
-| `scheduledMessageId` | string | ID da mensagem no WhatsApp. Serve para cancelar e é o `id` da mensagem entregue |
-| `chatId` | string | JID do chat (`@s.whatsapp.net`, `@lid` ou `@g.us`) |
-| `phone` | string | Número do contato. Só vem quando `chatId` termina em `@s.whatsapp.net` |
+| `messageId` | string | ID da mensagem no WhatsApp: o `scheduledMessageId` da API. Serve para cancelar e é o `id` da mensagem entregue |
+| `chatId` | string | JID do chat como o WhatsApp usa: `@lid` em conversa 1:1, `@g.us` em grupo |
+| `phone` | string | Número do contato, quando a D-API consegue resolver. Não vem em grupo |
 | `messageType` | string | `text`, `image` ou `video`, quando o WhatsApp informa |
 | `fromMe` | boolean | `true` para agendamentos da própria conexão |
 | `scheduledAt` | string | Horário de entrega (ISO 8601, UTC), quando o WhatsApp informa |
-| `canceledAt` | string | Só em `scheduled_message.canceled`, quando o WhatsApp informa |
 | `deliveredAt` | string | Só em `scheduled_message.delivered` |
-| `reason` | string | Só em `scheduled_message.failed`. Texto do WhatsApp, sem formato fixo |
+| `reason` | string | Só em `scheduled_message.failed`. Status cru do WhatsApp, sem formato fixo |
 
 ## Exemplo
 
@@ -53,8 +54,8 @@ com o **mesmo `id`** do `scheduledMessageId`. Use esse ID para ligar os dois eve
   "event": "scheduled_message.created",
   "sessionId": "minha-sessao",
   "data": {
-    "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
-    "chatId": "5511999999999@s.whatsapp.net",
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
     "phone": "5511999999999",
     "messageType": "text",
     "fromMe": true,
@@ -69,8 +70,8 @@ com o **mesmo `id`** do `scheduledMessageId`. Use esse ID para ligar os dois eve
   "event": "scheduled_message.delivered",
   "sessionId": "minha-sessao",
   "data": {
-    "scheduledMessageId": "3EB0F1E2D3C4B5A69788",
-    "chatId": "5511999999999@s.whatsapp.net",
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
     "phone": "5511999999999",
     "fromMe": true,
     "deliveredAt": "2026-12-20T12:00:01.000Z"
