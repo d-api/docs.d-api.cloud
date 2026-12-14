@@ -93,8 +93,26 @@ Fields, response and errors are in
 - In a group where only admins can send messages, WhatsApp may reject a status
   from a non-admin.
 - **Official API** connections return `400`.
-- Editing, deleting or reacting to a channel status is not available through
-  the API yet.
+- Editing or reacting to a channel status is not available through the API
+  yet.
+
+## Delete a status
+
+Send the same `to` and the `messageId` returned by the post to
+[`POST /messages/status/delete`](/en/api-reference/endpoints/apagar-status).
+It works for group and channel statuses posted by the connection. A personal
+status is still deleted with `DELETE /api/v1/chats/messages/{messageId}`.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/messages/status/delete \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "120363400000000002@g.us",
+    "messageId": "3EB0A1B2C3D4E5F60718"
+  }'
+```
 
 ## Receive group status
 

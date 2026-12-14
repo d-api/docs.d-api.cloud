@@ -8,6 +8,15 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="14 dez 2026" description="Apagar status de grupo e de canal" tags={["WhatsApp", "API"]}>
+  `POST /api/v1/messages/status/delete` apaga um **status de grupo** ou um
+  **status de canal** publicado pela conexão: mande o mesmo `to` e o
+  `messageId` que `POST /messages/send/status` devolveu. O status pessoal
+  continua em `DELETE /api/v1/chats/messages/{messageId}`. Conexão em versão
+  anterior responde `502`. Detalhes em
+  [Apagar status](/api-reference/endpoints/apagar-status).
+</Update>
+
 <Update label="13 dez 2026" description="Vídeo em ligação" tags={["WhatsApp", "API"]}>
   **Opt-in, liberado por conta.** Numa ligação de WhatsApp, a conexão
   pode mostrar um **vídeo ou uma imagem pré-gravados**. Envie a mídia em

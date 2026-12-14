@@ -1,0 +1,92 @@
+---
+title: "Delete group or channel status"
+description: "Delete a group or channel status posted by the connection."
+---
+
+<Note>
+  Available on **unofficial** connections only.
+</Note>
+
+Deletes a **group status** or a **channel status** posted with
+[Post status](/en/api-reference/endpoints/publicar-status). The status leaves
+the tab for whoever hasn't seen it yet. To delete a **personal status**
+(`status@broadcast`), use `DELETE /api/v1/chats/messages/{messageId}`.
+
+```http
+POST /api/v1/messages/status/delete
+```
+
+## Body
+
+<ParamField body="sessionId" type="string" required>
+  Session (connection) that posted the status.
+</ParamField>
+
+<ParamField body="to" type="string" required>
+  Group JID (`...@g.us`) or channel JID (`...@newsletter`), with the suffix.
+  The same `to` used to post.
+</ParamField>
+
+<ParamField body="messageId" type="string" required>
+  The `messageId` returned by `POST /messages/send/status`.
+</ParamField>
+
+## Example
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/messages/status/delete \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "120363400000000001@newsletter",
+    "messageId": "3EB0A1B2C3D4E5F60718"
+  }'
+```
+
+```js JavaScript
+const res = await fetch("https://api.d-api.cloud/api/v1/messages/status/delete", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "my-session",
+    to: "120363400000000001@newsletter",
+    messageId: "3EB0A1B2C3D4E5F60718",
+  }),
+});
+const data = await res.json();
+```
+</CodeGroup>
+
+## Response
+
+```json 200
+{
+  "success": true,
+  "message": "Status deleted successfully",
+  "sessionId": "my-session",
+  "to": "120363400000000001@newsletter",
+  "messageId": "3EB0A1B2C3D4E5F60718",
+  "statusTarget": "channel"
+}
+```
+
+<ResponseField name="statusTarget" type="string">
+  `group` for a group status, `channel` for a channel status.
+</ResponseField>
+
+## Errors
+
+| HTTP | `error` | When |
+|------|---------|------|
+| `400` | `status só vai para grupo (@g.us) ou canal (@newsletter)` | `to` is neither a group nor a channel (includes a number without suffix and `status@broadcast`). |
+| `400` | `informe o messageId que a publicação do status devolveu` | Empty `messageId`. |
+| `400` | `API Oficial não publica status de grupo nem de canal` | Official API session. |
+| `400` | WhatsApp message | WhatsApp refused, e.g. the status isn't from this connection or has expired. |
+| `404` | `Session not found` | Session not found. |
+| `502` | `a conexão está numa versão que ainda não apaga status...` | The connection runs an older version. Update the session. |
+| `504` | Timeout message | The connection didn't answer in time. |

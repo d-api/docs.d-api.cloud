@@ -8,6 +8,15 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 14, 2026" description="Delete group and channel status" tags={["WhatsApp", "API"]}>
+  `POST /api/v1/messages/status/delete` deletes a **group status** or a
+  **channel status** posted by the connection: send the same `to` and the
+  `messageId` returned by `POST /messages/send/status`. A personal status is
+  still deleted with `DELETE /api/v1/chats/messages/{messageId}`. A connection
+  on an older version answers `502`. Details in
+  [Delete status](/en/api-reference/endpoints/apagar-status).
+</Update>
+
 <Update label="Dec 13, 2026" description="Video in calls" tags={["WhatsApp", "API"]}>
   **Opt-in, enabled per account.** In a WhatsApp call, the connection
   can show a **pre-recorded video or image**. Upload the media with

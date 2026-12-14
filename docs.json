@@ -190,7 +190,8 @@
                   "POST /api/v1/messages/send/poll",
                   "POST /api/v1/messages/send/reaction",
                   "POST /api/v1/messages/send/album",
-                  "api-reference/endpoints/publicar-status"
+                  "api-reference/endpoints/publicar-status",
+                  "api-reference/endpoints/apagar-status"
                 ]
               },
               {
@@ -610,7 +611,8 @@
                   "POST /api/v1/messages/send/poll",
                   "POST /api/v1/messages/send/reaction",
                   "POST /api/v1/messages/send/album",
-                  "en/api-reference/endpoints/publicar-status"
+                  "en/api-reference/endpoints/publicar-status",
+                  "en/api-reference/endpoints/apagar-status"
                 ]
               },
               {

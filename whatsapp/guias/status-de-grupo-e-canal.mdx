@@ -94,7 +94,25 @@ Campos, resposta e erros estão em
 - Em grupo em que só admins enviam mensagens, o WhatsApp pode recusar o status
   de quem não é admin.
 - Conexões da **API Oficial** respondem `400`.
-- Ainda não dá para editar, apagar ou reagir a um status de canal pela API.
+- Ainda não dá para editar nem reagir a um status de canal pela API.
+
+## Apague um status
+
+Mande o mesmo `to` e o `messageId` que a publicação devolveu para
+[`POST /messages/status/delete`](/api-reference/endpoints/apagar-status). Vale
+para status de grupo e de canal publicados pela conexão. O status pessoal
+continua sendo apagado por `DELETE /api/v1/chats/messages/{messageId}`.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/messages/status/delete \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "to": "120363400000000002@g.us",
+    "messageId": "3EB0A1B2C3D4E5F60718"
+  }'
+```
 
 ## Receber status de grupo
 
