@@ -130,5 +130,8 @@ With `async: true`, the response carries the queued send's `commandId`, plus
 | `400` | `envie exatamente um entre text, image, video e audio` | No content, or more than one. |
 | `400` | `status de canal não aceita áudio: só texto, imagem e vídeo` | `audio` with a channel `to`. |
 | `400` | `API Oficial não publica status de grupo nem de canal` | Official API session. |
+| `400` | WhatsApp message | WhatsApp refused, e.g. a channel where the connection isn't admin or doesn't have the feature enabled. |
 | `400` | `Failed to send status` | The send failed; details in `message`. |
 | `404` | `Session not found` | Session not found. |
+| `502` | `a conexão está numa versão que ainda não publica status...` | The connection runs an older version. Update the session. |
+| `504` | Timeout message | The connection didn't answer in time. |

@@ -211,6 +211,10 @@ curl "https://api.d-api.cloud/api/v1/calls/media?limit=20" \
 `DELETE /calls/media/{mediaId}` deletes right away. A call playing that media
 loses the video and continues in audio.
 
+```json 200
+{ "success": true }
+```
+
 ### Expiry
 
 A media is deleted after **30 days without use**. Each call that uses it, and

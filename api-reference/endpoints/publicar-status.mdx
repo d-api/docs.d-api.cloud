@@ -130,5 +130,8 @@ Com `async: true`, a resposta traz o `commandId` do envio enfileirado, além de
 | `400` | `envie exatamente um entre text, image, video e audio` | Nenhum conteúdo, ou mais de um. |
 | `400` | `status de canal não aceita áudio: só texto, imagem e vídeo` | `audio` com `to` de canal. |
 | `400` | `API Oficial não publica status de grupo nem de canal` | Sessão da API Oficial. |
+| `400` | Mensagem do WhatsApp | O WhatsApp recusou: por exemplo, canal em que a conexão não é admin ou sem o recurso liberado. |
 | `400` | `Failed to send status` | O envio falhou; o detalhe vem em `message`. |
 | `404` | `Session not found` | Sessão não encontrada. |
+| `502` | `a conexão está numa versão que ainda não publica status...` | A conexão roda uma versão anterior. Atualize a sessão. |
+| `504` | Mensagem de timeout | A conexão não respondeu a tempo. |
