@@ -53,7 +53,8 @@
               {
                 "group": "Guias",
                 "pages": [
-                  "whatsapp/guias/sincronizar-historico"
+                  "whatsapp/guias/sincronizar-historico",
+                  "whatsapp/guias/publicar-em-canais"
                 ]
               },
               {
@@ -469,7 +470,8 @@
               {
                 "group": "Guides",
                 "pages": [
-                  "en/whatsapp/guias/sincronizar-historico"
+                  "en/whatsapp/guias/sincronizar-historico",
+                  "en/whatsapp/guias/publicar-em-canais"
                 ]
               },
               {

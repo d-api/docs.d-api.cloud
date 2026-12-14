@@ -28,6 +28,14 @@ update on your side.
   ```
 </Update>
 
+<Update label="Dec 13, 2026" description="Post to channels" tags={["WhatsApp", "API"]}>
+  New guide: [Post to channels](/en/whatsapp/guias/publicar-em-canais). The send
+  routes post to a channel with `to` set to the channel ID
+  (`120363...@newsletter`): text, image and video. Channel **polls**
+  (`/messages/send/poll`) now work; before, WhatsApp rejected them with error
+  `479`.
+</Update>
+
 <Update label="Dec 12, 2026" description="messages.history event" tags={["WhatsApp", "Webhooks"]}>
   New optional event **`messages.history`**: history messages (pairing
   backfill, on-demand history and `POST /api/v1/history/sync`) arrive in

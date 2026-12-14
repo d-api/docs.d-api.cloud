@@ -27,6 +27,14 @@ ajuste na sua integração.
   ```
 </Update>
 
+<Update label="13 dez 2026" description="Publicar em canais" tags={["WhatsApp", "API"]}>
+  Guia novo: [Publicar em canais](/whatsapp/guias/publicar-em-canais). As rotas
+  de envio publicam no canal com `to` igual ao ID do canal
+  (`120363...@newsletter`): texto, imagem e vídeo. A **enquete** em canal
+  (`/messages/send/poll`) passa a funcionar; antes, o WhatsApp a recusava com o
+  erro `479`.
+</Update>
+
 <Update label="12 dez 2026" description="Evento messages.history" tags={["WhatsApp", "Webhooks"]}>
   Evento novo e opcional **`messages.history`**: as mensagens do histórico
   (backfill do pareamento, histórico sob demanda e `POST /api/v1/history/sync`)
