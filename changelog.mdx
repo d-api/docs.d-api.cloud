@@ -8,6 +8,29 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="13 dez 2026" description="Status de grupo e de canal" tags={["WhatsApp", "API", "Webhooks"]}>
+  `POST /api/v1/messages/send/status` publica um **status de grupo**
+  (`to` com `@g.us`: texto, imagem, vídeo ou áudio como nota de voz) ou um
+  **status de canal**, que aparece na aba Atualizações (`to` com `@newsletter`:
+  texto, imagem ou vídeo). Destino fora de grupo ou canal, mais de um conteúdo,
+  áudio em canal e API Oficial respondem `400`.
+
+  **Alterado:** o status de grupo publicado por um participante chegava em
+  `messages.received` como `unsupported`, sem corpo. Agora chega com o tipo do
+  post (`text`, `image`, `video`, `audio`), o corpo, a mídia e
+  `is_group_status: true`. Se você trata mensagens de grupo, filtre por esse
+  campo. Detalhes em
+  [Status de grupo e de canal](/whatsapp/guias/status-de-grupo-e-canal).
+
+  ```json POST /api/v1/messages/send/status
+  {
+    "sessionId": "minha-sessao",
+    "to": "120363400000000001@newsletter",
+    "text": "Hoje tem live às 20h"
+  }
+  ```
+</Update>
+
 <Update label="13 dez 2026" description="Editar e silenciar canais" tags={["WhatsApp", "API"]}>
   Duas rotas novas para canais (newsletters):
 

@@ -60,6 +60,11 @@ Disparado quando uma mensagem é recebida.
     <ResponseField name="is_group" type="boolean" required>
       Se é mensagem de grupo
     </ResponseField>
+    <ResponseField name="is_group_status" type="boolean">
+      Só vem, com `true`, quando a mensagem é um
+      [status de grupo](/whatsapp/guias/status-de-grupo-e-canal#receber-status-de-grupo)
+      publicado por um participante. O `type`, o corpo e a mídia são os do post.
+    </ResponseField>
     <ResponseField name="group_name" type="string" required>
       Nome do grupo (vazio se não for grupo)
     </ResponseField>

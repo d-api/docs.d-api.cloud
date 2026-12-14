@@ -54,7 +54,8 @@
                 "group": "Guias",
                 "pages": [
                   "whatsapp/guias/sincronizar-historico",
-                  "whatsapp/guias/publicar-em-canais"
+                  "whatsapp/guias/publicar-em-canais",
+                  "whatsapp/guias/status-de-grupo-e-canal"
                 ]
               },
               {
@@ -187,7 +188,8 @@
                   "POST /api/v1/messages/send/contact",
                   "POST /api/v1/messages/send/poll",
                   "POST /api/v1/messages/send/reaction",
-                  "POST /api/v1/messages/send/album"
+                  "POST /api/v1/messages/send/album",
+                  "api-reference/endpoints/publicar-status"
                 ]
               },
               {
@@ -471,7 +473,8 @@
                 "group": "Guides",
                 "pages": [
                   "en/whatsapp/guias/sincronizar-historico",
-                  "en/whatsapp/guias/publicar-em-canais"
+                  "en/whatsapp/guias/publicar-em-canais",
+                  "en/whatsapp/guias/status-de-grupo-e-canal"
                 ]
               },
               {
@@ -604,7 +607,8 @@
                   "POST /api/v1/messages/send/contact",
                   "POST /api/v1/messages/send/poll",
                   "POST /api/v1/messages/send/reaction",
-                  "POST /api/v1/messages/send/album"
+                  "POST /api/v1/messages/send/album",
+                  "en/api-reference/endpoints/publicar-status"
                 ]
               },
               {
