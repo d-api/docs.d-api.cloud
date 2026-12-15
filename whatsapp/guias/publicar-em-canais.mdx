@@ -1,0 +1,102 @@
+---
+title: "Publicar em canais"
+description: "Publique texto, imagem, vídeo e enquete num canal do WhatsApp pelas rotas de envio, e gerencie o canal pela API."
+---
+
+Um **canal** (newsletter) é a lista de transmissão pública do WhatsApp: quem
+segue vê os posts no feed do canal, e só o dono e os admins publicam. A D-API
+publica no canal pelas **mesmas rotas de envio** de uma conversa: basta mandar
+para o ID do canal.
+
+<Note>
+  Disponível só em conexões **não oficiais**. A conexão precisa ser **dona ou
+  admin** do canal.
+</Note>
+
+## Encontre o ID do canal
+
+Liste os canais da conexão com
+[`GET /api/v1/newsletters/list`](/api-reference/newsletters/listar-newsletters)
+ou crie um com
+[`POST /api/v1/newsletters/create`](/api-reference/newsletters/criar-newsletter).
+O ID tem a forma `120363400000000001@newsletter`, e o campo `role` diz se a
+conexão é `OWNER`, `ADMIN` ou só `SUBSCRIBER`.
+
+## Publique um post
+
+Use a rota do tipo de conteúdo com `to` igual ao ID do canal, **com o sufixo
+`@newsletter`**. Sem o sufixo, o número é lido como telefone.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/messages/send/image \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "to": "120363400000000001@newsletter",
+    "image": "https://exemplo.com/promocao.jpg",
+    "caption": "Promoção da semana"
+  }'
+```
+
+```js JavaScript
+await fetch("https://api.d-api.cloud/api/v1/messages/send/image", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "minha-sessao",
+    to: "120363400000000001@newsletter",
+    image: "https://exemplo.com/promocao.jpg",
+    caption: "Promoção da semana",
+  }),
+});
+```
+</CodeGroup>
+
+O post fica no feed do canal, sem prazo para sumir. Para um conteúdo que aparece
+na aba **Atualizações** e some depois, veja
+[Status de grupo e de canal](/whatsapp/guias/status-de-grupo-e-canal).
+
+## Tipos aceitos
+
+| Tipo | Rota | Situação |
+|------|------|----------|
+| Texto | [`POST /messages/send/text`](/api-reference/endpoints/enviar-texto) | Disponível |
+| Imagem | [`POST /messages/send/image`](/api-reference/endpoints/enviar-imagem) | Disponível |
+| Vídeo | [`POST /messages/send/video`](/api-reference/endpoints/enviar-video) | Disponível |
+| Enquete | [`POST /messages/send/poll`](/api-reference/mensagens/enviar-enquete) | Disponível |
+
+Outros tipos (áudio, documento, figurinha, mensagens interativas) não foram
+validados em canal. Teste no seu canal antes de usar em produção.
+
+### Enquete
+
+```json POST /api/v1/messages/send/poll
+{
+  "sessionId": "minha-sessao",
+  "to": "120363400000000001@newsletter",
+  "question": "Qual horário prefere para a live?",
+  "options": ["18h", "20h", "22h"]
+}
+```
+
+## O que muda em relação a uma conversa
+
+- O post vai **sem criptografia de ponta a ponta**, como todo conteúdo de canal
+  no WhatsApp: ele é público para quem segue.
+- Só o dono e os admins publicam: confira o `role` do canal em
+  `GET /newsletters/list` antes de enviar.
+
+## Gerencie o canal
+
+| O que fazer | Rota |
+|-------------|------|
+| Listar os canais da conexão | [`GET /newsletters/list`](/api-reference/newsletters/listar-newsletters) |
+| Criar um canal | [`POST /newsletters/create`](/api-reference/newsletters/criar-newsletter) |
+| Mudar nome, descrição, foto e reações | [`POST /newsletters/update`](/api-reference/endpoints/editar-canal) |
+| Silenciar as notificações na conexão | [`POST /newsletters/mute`](/api-reference/endpoints/silenciar-canal) |
+| Publicar um status do canal | [`POST /messages/send/status`](/api-reference/endpoints/publicar-status) |

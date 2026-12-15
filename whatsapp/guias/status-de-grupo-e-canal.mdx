@@ -1,0 +1,127 @@
+---
+title: "Status de grupo e de canal"
+description: "Diferença entre post no canal, status de canal, status de grupo e status pessoal, e como publicar cada um."
+---
+
+<Note>
+  Disponível só em conexões **não oficiais**.
+</Note>
+
+O WhatsApp tem quatro jeitos de publicar para muita gente de uma vez. Eles
+parecem parecidos, mas aparecem em lugares diferentes e saem por rotas
+diferentes na D-API.
+
+## Qual usar
+
+| | Post no canal | Status de canal | Status de grupo | Status pessoal |
+|---|---|---|---|---|
+| Onde aparece | No feed do canal | Na aba **Atualizações**, como status do canal | Para os participantes do grupo, como status do grupo | No status da conexão, para os contatos |
+| Quanto dura | Fica no feed | Some como um status | Some como um status | Some como um status |
+| `to` | `<id>@newsletter` | `<id>@newsletter` | `<id>@g.us` | `status@broadcast` |
+| Rota | Rotas de envio (`/messages/send/text`, `/image`...) | [`POST /messages/send/status`](/api-reference/endpoints/publicar-status) | [`POST /messages/send/status`](/api-reference/endpoints/publicar-status) | Rotas de envio (`/messages/send/text`, `/image`...) |
+| Tipos | Texto, imagem, vídeo e enquete ([detalhes](/whatsapp/guias/publicar-em-canais#tipos-aceitos)) | Texto, imagem e vídeo | Texto, imagem, vídeo e áudio | Os das rotas de envio |
+| Quem publica | Dono ou admin do canal | Dono ou admin, com o recurso liberado pelo WhatsApp no canal | Participante do grupo | A própria conexão |
+
+O **post no canal** e o **status de canal** vão para o mesmo destino
+(`<id>@newsletter`). O que decide entre um e outro é a rota: as rotas de envio
+publicam no feed; `POST /messages/send/status` publica o status.
+
+## Publique um status
+
+Mande `to` com o JID completo (com `@g.us` ou `@newsletter`) e **um** conteúdo:
+`text`, `image`, `video` ou `audio`.
+
+<CodeGroup>
+```bash Status de grupo
+curl -X POST https://api.d-api.cloud/api/v1/messages/send/status \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "to": "120363400000000002@g.us",
+    "image": "https://exemplo.com/aviso.jpg",
+    "caption": "Reunião amanhã às 10h"
+  }'
+```
+
+```bash Status de canal
+curl -X POST https://api.d-api.cloud/api/v1/messages/send/status \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "to": "120363400000000001@newsletter",
+    "text": "Hoje tem live às 20h"
+  }'
+```
+
+```js JavaScript
+await fetch("https://api.d-api.cloud/api/v1/messages/send/status", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "minha-sessao",
+    to: "120363400000000002@g.us",
+    video: "https://exemplo.com/bastidores.mp4",
+    caption: "Bastidores do evento",
+  }),
+});
+```
+</CodeGroup>
+
+Campos, resposta e erros estão em
+[Publicar status](/api-reference/endpoints/publicar-status).
+
+## Tipos aceitos e limites
+
+| | Status de grupo | Status de canal |
+|---|---|---|
+| Texto (`text`) | Sim | Sim |
+| Imagem (`image`) | Sim, com `caption` opcional | Sim, com `caption` opcional |
+| Vídeo (`video`) | Sim, com `caption` opcional | Sim, com `caption` opcional |
+| Áudio (`audio`) | Sim, sai como nota de voz | **Não** (`400`) |
+
+- Um conteúdo por status: mandar dois (por exemplo, `text` e `image`) ou nenhum
+  responde `400`.
+- `to` precisa ser o JID completo. Número de grupo sem `@g.us`, conversa
+  individual e `status@broadcast` respondem `400`.
+- O **status de canal** exige que a conexão seja dona ou admin e que o WhatsApp
+  tenha liberado o recurso para o canal. No WhatsApp Web, o botão de status só
+  aparece nesses canais.
+- Em grupo em que só admins enviam mensagens, o WhatsApp pode recusar o status
+  de quem não é admin.
+- Conexões da **API Oficial** respondem `400`.
+- Ainda não dá para editar nem reagir a um status de canal pela API.
+
+## Apague um status
+
+Mande o mesmo `to` e o `messageId` que a publicação devolveu para
+[`POST /messages/status/delete`](/api-reference/endpoints/apagar-status). Vale
+para status de grupo e de canal publicados pela conexão. O status pessoal
+continua sendo apagado por `DELETE /api/v1/chats/messages/{messageId}`.
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/messages/status/delete \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "to": "120363400000000002@g.us",
+    "messageId": "3EB0A1B2C3D4E5F60718"
+  }'
+```
+
+## Receber status de grupo
+
+Quando alguém publica um status num grupo em que a conexão participa, o webhook
+[`messages.received`](/whatsapp/webhooks/messages-received) chega com o tipo do
+post (`text`, `image`, `video`, `audio`), o corpo e a mídia, e
+`is_group_status: true`. Antes, esse post chegava como `unsupported`, sem corpo
+nem mídia.
+
+Se a sua integração trata mensagens de grupo, filtre por `is_group_status` para
+não confundir o status com uma mensagem da conversa. Com a opção de ignorar
+grupos ligada na sessão, esses eventos também são ignorados.

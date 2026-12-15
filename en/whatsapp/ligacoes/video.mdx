@@ -1,0 +1,375 @@
+---
+title: "Video in calls"
+description: "Show a pre-recorded video or image in a WhatsApp call: upload, qualities, playback modes and turning video on during a voice call."
+tag: "Opt-in"
+---
+
+<Warning>
+  **Opt-in, enabled per account.** The feature stays off until D-API enables it
+  for your account: contact support to request it. Without it, every route and
+  the `video` field return `403` with `video_not_enabled`.
+</Warning>
+
+In a WhatsApp call placed or answered through D-API, the connection can send
+**pre-recorded video**: a video or an image you upload beforehand. The other
+side sees it like a regular video call. Nothing is encoded during the call: the
+media is prepared once and reused in as many calls as you want.
+
+<Note>
+  Works on **unofficial** WhatsApp connections with calls enabled (see
+  [Voice channels](/en/whatsapp/ligacoes/canais)). Official API connections
+  return `400`.
+</Note>
+
+## How it works
+
+<Steps>
+  <Step title="Upload the media">
+    `POST /calls/media` with a video or an image. The response carries the
+    `mediaId`.
+  </Step>
+  <Step title="Wait for preprocessing">
+    D-API converts the media into the three call qualities. Poll
+    `GET /calls/media/{mediaId}` until `status` is `ready`.
+  </Step>
+  <Step title="Call with video">
+    Send the `video` object in `POST /calls/place`, `/calls/stream` or
+    `/calls/accept`. Or turn video on during a voice call with
+    `POST /calls/video`.
+  </Step>
+</Steps>
+
+The video goes **without sound**: the call's audio keeps coming from where it
+already did (the call's `audioSource`, the stream or WebRTC).
+
+## 1. Upload the media
+
+Send **one** of `file` (multipart) and `url` (JSON).
+
+<CodeGroup>
+```bash File
+curl -X POST https://api.d-api.cloud/api/v1/calls/media \
+  -H "Authorization: YOUR_API_KEY" \
+  -F "file=@presentation.mp4"
+```
+
+```bash URL
+curl -X POST https://api.d-api.cloud/api/v1/calls/media \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://example.com/presentation.mp4" }'
+```
+
+```js JavaScript
+const res = await fetch("https://api.d-api.cloud/api/v1/calls/media", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ url: "https://example.com/presentation.mp4" }),
+});
+const { data } = await res.json(); // data.mediaId
+```
+</CodeGroup>
+
+<ParamField body="file" type="file">
+  The file, as `multipart/form-data`.
+</ParamField>
+
+<ParamField body="url" type="string">
+  Public **https** URL. D-API downloads it once, without following redirects,
+  within 15 seconds.
+</ParamField>
+
+The response is `202` while the media is processing:
+
+```json 202
+{
+  "success": true,
+  "data": {
+    "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b",
+    "status": "processing",
+    "kind": "video",
+    "durationMs": null,
+    "width": null,
+    "height": null,
+    "qualities": [],
+    "error": null,
+    "createdAt": "2026-12-13T15:00:00.000Z",
+    "expiresAt": "2027-01-12T15:00:00.000Z"
+  }
+}
+```
+
+Uploading **the same file** again returns the same media without processing it
+again (matched by content, within the account). If it is already ready, the
+response is `200`. If the previous processing failed, it runs again.
+
+### Formats and limits
+
+| | Video | Image |
+|---|---|---|
+| Formats | MP4, WebM | JPEG, PNG, WebP |
+| Maximum size | 50 MB | 10 MB |
+| Maximum duration | 120 s | — |
+| Maximum resolution | 4096 px on the longer side | 4096 px on the longer side |
+
+The format is read from the file's bytes, not from the extension or the
+`Content-Type`.
+
+| Per account | Limit |
+|-------------|-------|
+| Stored media (not counting failed ones) | 50 |
+| Space used by processed media | 1 GB |
+
+## 2. Preprocessing
+
+Each media becomes three versions, one per quality:
+
+| Quality | Resolution (shorter side) | Frames per second | Approximate bitrate |
+|---------|---------------------------|-------------------|---------------------|
+| `360p` | 360 px | 15 | 330 kbps |
+| `240p` | 240 px | 15 | 170 kbps |
+| `image` | 360 px | 3 | 60 kbps |
+
+`image` is the version for poor networks: the same media, nearly still, with
+little bandwidth. An uploaded **image** becomes a 2-second clip that plays in a
+loop.
+
+Poll the media until `status` changes:
+
+```bash
+curl https://api.d-api.cloud/api/v1/calls/media/0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b \
+  -H "Authorization: YOUR_API_KEY"
+```
+
+```json 200
+{
+  "success": true,
+  "data": {
+    "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b",
+    "status": "ready",
+    "kind": "video",
+    "durationMs": 20000,
+    "width": 360,
+    "height": 640,
+    "qualities": ["360p", "240p", "image"],
+    "error": null,
+    "createdAt": "2026-12-13T15:00:00.000Z",
+    "expiresAt": "2027-01-12T15:00:00.000Z"
+  }
+}
+```
+
+<ResponseField name="status" type="string">
+  `processing`, `ready` (usable in a call) or `failed`.
+</ResponseField>
+<ResponseField name="kind" type="string">
+  `video` or `image`.
+</ResponseField>
+<ResponseField name="qualities" type="string[]">
+  Qualities ready. Empty while processing.
+</ResponseField>
+<ResponseField name="width" type="integer | null">
+  Width of the `360p` version, in pixels. `height` follows the same rule.
+</ResponseField>
+<ResponseField name="durationMs" type="integer | null">
+  Duration of the processed version, in milliseconds.
+</ResponseField>
+<ResponseField name="error" type="string | null">
+  Failure reason when `status` is `failed`: `no_video_stream` (the file has no
+  picture), `resolution_too_large`, `video_too_long`, `unknown_duration` or
+  `processing_failed`.
+</ResponseField>
+<ResponseField name="expiresAt" type="string">
+  When the media will be deleted if unused. See [Expiry](#expiry).
+</ResponseField>
+
+### List and delete
+
+`GET /calls/media` lists the account's media, newest first, in pages:
+
+```bash
+curl "https://api.d-api.cloud/api/v1/calls/media?limit=20" \
+  -H "Authorization: YOUR_API_KEY"
+```
+
+```json 200
+{
+  "success": true,
+  "data": [ { "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b", "status": "ready" } ],
+  "nextCursor": null
+}
+```
+
+| Query | Default | What it does |
+|-------|---------|--------------|
+| `limit` | 20 (max 100) | Items per page. |
+| `cursor` | — | The previous page's `nextCursor`. `null` when there is nothing left. |
+
+`DELETE /calls/media/{mediaId}` deletes right away. A call playing that media
+loses the video and continues in audio.
+
+```json 200
+{ "success": true }
+```
+
+### Expiry
+
+A media is deleted after **30 days without use**. Each call that uses it, and
+each new upload of the same file, renews the deadline shown in `expiresAt`.
+
+## 3. Call with video
+
+Send `video` in `POST /calls/place`,
+[`POST /calls/stream`](/en/whatsapp/ligacoes/stream) or
+[`POST /calls/accept`](/en/whatsapp/ligacoes/receber). Without `video`, the call
+is exactly what it is today.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/calls/place \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "phone": "5511999999999",
+    "video": {
+      "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b",
+      "playback": "loop",
+      "quality": "auto"
+    }
+  }'
+```
+
+```js JavaScript
+await fetch("https://api.d-api.cloud/api/v1/calls/place", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "my-session",
+    phone: "5511999999999",
+    video: {
+      mediaId: "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b",
+      playback: "once_freeze",
+    },
+  }),
+});
+```
+</CodeGroup>
+
+<ParamField body="video.mediaId" type="string" required>
+  ID of a media in your account with `status: ready`.
+</ParamField>
+
+<ParamField body="video.playback" type="string" default="loop">
+  How the media plays. See [Playback modes](#playback-modes).
+</ParamField>
+
+<ParamField body="video.quality" type="string" default="auto">
+  `auto`, `360p`, `240p` or `image`. See [Quality](#quality).
+</ParamField>
+
+### Playback modes
+
+| `playback` | What happens when the media ends |
+|------------|----------------------------------|
+| `loop` | Starts over, until the call ends. |
+| `once_freeze` | Stops on the last frame, which stays on screen until the end. |
+| `once_off` | Turns the camera off. The call continues in audio only. |
+
+### Quality
+
+With `auto` (default), the video starts at `360p` and switches by itself as the
+network changes: it steps down (`360p` → `240p` → `image`) when the other side
+asks for keyframes often (3 times in 10 seconds), when sending fails, when loss
+on the received audio goes over 5% or when the relay latency goes over 600 ms.
+It steps back up after 20 stable seconds. Switching does not restart the media:
+it continues from the same point.
+
+With `360p`, `240p` or `image`, the quality stays fixed.
+
+## Video during a voice call
+
+A call that started as audio only can switch to video:
+
+<CodeGroup>
+```bash Turn video on
+curl -X POST https://api.d-api.cloud/api/v1/calls/video \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "callId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "action": "start",
+    "video": { "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b" }
+  }'
+```
+
+```bash Turn video off
+curl -X POST https://api.d-api.cloud/api/v1/calls/video \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "callId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "action": "stop"
+  }'
+```
+</CodeGroup>
+
+<ParamField body="sessionId" type="string" required>
+  Session with the ongoing call.
+</ParamField>
+
+<ParamField body="callId" type="string">
+  Call ID. If sent, it must match the session's active call.
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  `start` turns video on; `stop` turns it off.
+</ParamField>
+
+<ParamField body="video" type="object">
+  Required on `start`. The same object as in `/calls/place`.
+</ParamField>
+
+```json 200
+{
+  "success": true,
+  "sessionId": "my-session",
+  "data": { "callId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890", "action": "start" }
+}
+```
+
+`start` asks the other side to switch the call to video. Video only starts
+after they accept. With no answer in **30 seconds**, the request is cancelled.
+Declining or not answering **never drops the call**: it continues in audio, and
+you can call `start` again.
+
+## Errors
+
+| HTTP | `error` | When |
+|------|---------|------|
+| `403` | `video_not_enabled` | The account is not enabled for video in calls. |
+| `403` | — | The connection does not have calls enabled. |
+| `400` | `send exactly one of file or url` | `POST /calls/media` with neither `file` nor `url`, or with both. |
+| `400` | `invalid_url` | The URL is not a public https URL. |
+| `400` | `url_fetch_failed` | The URL did not answer successfully. |
+| `413` | `media_too_large` | Over 50 MB (video) or 10 MB (image). |
+| `413` | `quota_exceeded` | The account reached 50 media or 1 GB processed. Delete old media. |
+| `415` | `unsupported_media_type` | Format not in the list. |
+| `404` | `media_not_found` | `mediaId` does not exist or belongs to another account. |
+| `409` | `media_not_ready` | The media is still `processing` or failed. |
+| `400` | `quality_not_available` | The requested `quality` does not exist for this media. |
+| `400` | `invalid_cursor` | Invalid `cursor` in `GET /calls/media`. |
+| `400` | `video is required to start` | `POST /calls/video` with `start` and no `video`. |
+| `400` | Connection's reason | `POST /calls/video` with no active call, with another call's `callId`, or refused by the connection. |
+| `404` | `Session not found` | Session not found. |
+
+Call events ([`call.*`](/en/whatsapp/webhooks/chamadas)) do not change with
+video.

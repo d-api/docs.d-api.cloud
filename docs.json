@@ -41,7 +41,8 @@
                   "whatsapp/ligacoes/webrtc",
                   "whatsapp/ligacoes/stream",
                   "whatsapp/ligacoes/receber",
-                  "whatsapp/ligacoes/canais"
+                  "whatsapp/ligacoes/canais",
+                  "whatsapp/ligacoes/video"
                 ]
               },
               {
@@ -53,7 +54,9 @@
               {
                 "group": "Guias",
                 "pages": [
-                  "whatsapp/guias/sincronizar-historico"
+                  "whatsapp/guias/sincronizar-historico",
+                  "whatsapp/guias/publicar-em-canais",
+                  "whatsapp/guias/status-de-grupo-e-canal"
                 ]
               },
               {
@@ -186,7 +189,9 @@
                   "POST /api/v1/messages/send/contact",
                   "POST /api/v1/messages/send/poll",
                   "POST /api/v1/messages/send/reaction",
-                  "POST /api/v1/messages/send/album"
+                  "POST /api/v1/messages/send/album",
+                  "api-reference/endpoints/publicar-status",
+                  "api-reference/endpoints/apagar-status"
                 ]
               },
               {
@@ -291,7 +296,9 @@
                 "group": "Canais (Newsletters)",
                 "pages": [
                   "GET /api/v1/newsletters/list",
-                  "POST /api/v1/newsletters/create"
+                  "POST /api/v1/newsletters/create",
+                  "api-reference/endpoints/editar-canal",
+                  "api-reference/endpoints/silenciar-canal"
                 ]
               },
               {
@@ -455,7 +462,8 @@
                   "en/whatsapp/ligacoes/webrtc",
                   "en/whatsapp/ligacoes/stream",
                   "en/whatsapp/ligacoes/receber",
-                  "en/whatsapp/ligacoes/canais"
+                  "en/whatsapp/ligacoes/canais",
+                  "en/whatsapp/ligacoes/video"
                 ]
               },
               {
@@ -467,7 +475,9 @@
               {
                 "group": "Guides",
                 "pages": [
-                  "en/whatsapp/guias/sincronizar-historico"
+                  "en/whatsapp/guias/sincronizar-historico",
+                  "en/whatsapp/guias/publicar-em-canais",
+                  "en/whatsapp/guias/status-de-grupo-e-canal"
                 ]
               },
               {
@@ -600,7 +610,9 @@
                   "POST /api/v1/messages/send/contact",
                   "POST /api/v1/messages/send/poll",
                   "POST /api/v1/messages/send/reaction",
-                  "POST /api/v1/messages/send/album"
+                  "POST /api/v1/messages/send/album",
+                  "en/api-reference/endpoints/publicar-status",
+                  "en/api-reference/endpoints/apagar-status"
                 ]
               },
               {
@@ -705,7 +717,9 @@
                 "group": "Channels (Newsletters)",
                 "pages": [
                   "GET /api/v1/newsletters/list",
-                  "POST /api/v1/newsletters/create"
+                  "POST /api/v1/newsletters/create",
+                  "en/api-reference/endpoints/editar-canal",
+                  "en/api-reference/endpoints/silenciar-canal"
                 ]
               },
               {

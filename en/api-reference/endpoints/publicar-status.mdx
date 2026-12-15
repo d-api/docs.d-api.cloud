@@ -1,0 +1,137 @@
+---
+title: "Post group or channel status"
+description: "Post a status to a group's participants or to a channel's followers."
+---
+
+<Note>
+  Available on **unofficial** connections only.
+</Note>
+
+Posts a **group status** (shown to the participants) or a **channel status**
+(shown to followers in the Updates tab). For the difference between a status
+and a channel post, see
+[Group and channel status](/en/whatsapp/guias/status-de-grupo-e-canal).
+
+```http
+POST /api/v1/messages/send/status
+```
+
+## Body
+
+<ParamField body="sessionId" type="string" required>
+  Session (connection) that posts.
+</ParamField>
+
+<ParamField body="to" type="string" required>
+  JID of the group (`...@g.us`) or the channel (`...@newsletter`), with the
+  suffix. Any other destination returns `400`.
+</ParamField>
+
+<ParamField body="text" type="string">
+  Status text.
+</ParamField>
+
+<ParamField body="image" type="string">
+  Image: public URL or base64, as in
+  [Send image](/en/api-reference/endpoints/enviar-imagem).
+</ParamField>
+
+<ParamField body="video" type="string">
+  Video: public URL or base64, as in
+  [Send video](/en/api-reference/endpoints/enviar-video).
+</ParamField>
+
+<ParamField body="audio" type="string">
+  Audio: public URL or base64. **Groups only**; sent as a voice note.
+</ParamField>
+
+<ParamField body="caption" type="string">
+  Caption. Applies to `image` and `video`.
+</ParamField>
+
+<ParamField body="async" type="boolean">
+  `true` queues the send and answers right away with a `commandId`. See
+  [Async commands](/en/whatsapp/comandos-assincronos).
+</ParamField>
+
+Send **exactly one** of `text`, `image`, `video` and `audio`.
+
+| Content | Group (`@g.us`) | Channel (`@newsletter`) |
+|---------|-----------------|-------------------------|
+| `text` | Yes | Yes |
+| `image` | Yes | Yes |
+| `video` | Yes | Yes |
+| `audio` | Yes (voice note) | No |
+
+## Example
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/messages/send/status \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "120363400000000001@newsletter",
+    "image": "https://example.com/launch.jpg",
+    "caption": "Launch today at 7 pm"
+  }'
+```
+
+```js JavaScript
+const res = await fetch("https://api.d-api.cloud/api/v1/messages/send/status", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "my-session",
+    to: "120363400000000001@newsletter",
+    image: "https://example.com/launch.jpg",
+    caption: "Launch today at 7 pm",
+  }),
+});
+const data = await res.json();
+```
+</CodeGroup>
+
+## Response
+
+```json 200
+{
+  "success": true,
+  "message": "Status sent successfully",
+  "sessionId": "my-session",
+  "to": "120363400000000001@newsletter",
+  "messageId": "3EB0A1B2C3D4E5F60718",
+  "messageType": "image",
+  "statusTarget": "channel",
+  "timestamp": "2026-12-13T15:00:00.000Z"
+}
+```
+
+<ResponseField name="messageType" type="string">
+  The posted content: `text`, `image`, `video` or `audio`.
+</ResponseField>
+
+<ResponseField name="statusTarget" type="string">
+  `group` for a group status, `channel` for a channel status.
+</ResponseField>
+
+With `async: true`, the response carries the queued send's `commandId`, plus
+`sessionId`, `to`, `messageType` and `statusTarget`.
+
+## Errors
+
+| HTTP | `error` | When |
+|------|---------|------|
+| `400` | `status só vai para grupo (@g.us) ou canal (@newsletter)` | `to` is neither a group nor a channel (includes a number without suffix and `status@broadcast`). |
+| `400` | `envie exatamente um entre text, image, video e audio` | No content, or more than one. |
+| `400` | `status de canal não aceita áudio: só texto, imagem e vídeo` | `audio` with a channel `to`. |
+| `400` | `API Oficial não publica status de grupo nem de canal` | Official API session. |
+| `400` | WhatsApp message | WhatsApp refused, e.g. a channel where the connection isn't admin or doesn't have the feature enabled. |
+| `400` | `Failed to send status` | The send failed; details in `message`. |
+| `404` | `Session not found` | Session not found. |
+| `502` | `a conexão está numa versão que ainda não publica status...` | The connection runs an older version. Update the session. |
+| `504` | Timeout message | The connection didn't answer in time. |

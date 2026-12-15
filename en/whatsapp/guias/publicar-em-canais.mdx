@@ -1,0 +1,101 @@
+---
+title: "Post to channels"
+description: "Post text, images, videos and polls to a WhatsApp channel through the send routes, and manage the channel through the API."
+---
+
+A **channel** (newsletter) is WhatsApp's public broadcast: followers see the
+posts in the channel feed, and only the owner and admins post. D-API posts to a
+channel through the **same send routes** as a chat: just send to the channel
+ID.
+
+<Note>
+  Available on **unofficial** connections only. The connection must **own or
+  administer** the channel.
+</Note>
+
+## Find the channel ID
+
+List the connection's channels with `GET /api/v1/newsletters/list` or create
+one with `POST /api/v1/newsletters/create`. The ID looks like
+`120363400000000001@newsletter`, and the `role` field tells whether the
+connection is `OWNER`, `ADMIN` or just `SUBSCRIBER`.
+
+## Post
+
+Use the route for the content type with `to` set to the channel ID, **with the
+`@newsletter` suffix**. Without the suffix, the number is read as a phone.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/messages/send/image \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "120363400000000001@newsletter",
+    "image": "https://example.com/deal.jpg",
+    "caption": "Deal of the week"
+  }'
+```
+
+```js JavaScript
+await fetch("https://api.d-api.cloud/api/v1/messages/send/image", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "my-session",
+    to: "120363400000000001@newsletter",
+    image: "https://example.com/deal.jpg",
+    caption: "Deal of the week",
+  }),
+});
+```
+</CodeGroup>
+
+The post stays in the channel feed, with no expiry. For content that shows up
+in the **Updates** tab and disappears later, see
+[Group and channel status](/en/whatsapp/guias/status-de-grupo-e-canal).
+
+## Supported types
+
+| Type | Route | Status |
+|------|-------|--------|
+| Text | [`POST /messages/send/text`](/en/api-reference/endpoints/enviar-texto) | Available |
+| Image | [`POST /messages/send/image`](/en/api-reference/endpoints/enviar-imagem) | Available |
+| Video | [`POST /messages/send/video`](/en/api-reference/endpoints/enviar-video) | Available |
+| Poll | `POST /messages/send/poll` | Available |
+
+Other types (audio, document, sticker, interactive messages) have not been
+validated on channels. Test them on your channel before using them in
+production.
+
+### Poll
+
+```json POST /api/v1/messages/send/poll
+{
+  "sessionId": "my-session",
+  "to": "120363400000000001@newsletter",
+  "question": "Which time works best for the live?",
+  "options": ["6 pm", "8 pm", "10 pm"]
+}
+```
+
+## How it differs from a chat
+
+- The post goes **without end-to-end encryption**, like all channel content on
+  WhatsApp: it is public to followers.
+- Only the owner and admins post: check the channel's `role` in
+  `GET /newsletters/list` before sending.
+
+## Manage the channel
+
+| What to do | Route |
+|------------|-------|
+| List the connection's channels | `GET /newsletters/list` |
+| Create a channel | `POST /newsletters/create` |
+| Change name, description, picture and reactions | [`POST /newsletters/update`](/en/api-reference/endpoints/editar-canal) |
+| Mute notifications on the connection | [`POST /newsletters/mute`](/en/api-reference/endpoints/silenciar-canal) |
+| Post a channel status | [`POST /messages/send/status`](/en/api-reference/endpoints/publicar-status) |

@@ -1,0 +1,137 @@
+---
+title: "Publicar status de grupo ou de canal"
+description: "Publique um status para os participantes de um grupo ou para os seguidores de um canal."
+---
+
+<Note>
+  Disponível só em conexões **não oficiais**.
+</Note>
+
+Publica um **status de grupo** (aparece para os participantes) ou um **status
+de canal** (aparece na aba Atualizações para os seguidores). Para a diferença
+entre status e post no canal, veja
+[Status de grupo e de canal](/whatsapp/guias/status-de-grupo-e-canal).
+
+```http
+POST /api/v1/messages/send/status
+```
+
+## Corpo
+
+<ParamField body="sessionId" type="string" required>
+  Sessão (conexão) que publica.
+</ParamField>
+
+<ParamField body="to" type="string" required>
+  JID do grupo (`...@g.us`) ou do canal (`...@newsletter`), com o sufixo.
+  Qualquer outro destino responde `400`.
+</ParamField>
+
+<ParamField body="text" type="string">
+  Texto do status.
+</ParamField>
+
+<ParamField body="image" type="string">
+  Imagem: URL pública ou base64, como em
+  [Enviar imagem](/api-reference/endpoints/enviar-imagem).
+</ParamField>
+
+<ParamField body="video" type="string">
+  Vídeo: URL pública ou base64, como em
+  [Enviar vídeo](/api-reference/endpoints/enviar-video).
+</ParamField>
+
+<ParamField body="audio" type="string">
+  Áudio: URL pública ou base64. **Só em grupo**; sai como nota de voz.
+</ParamField>
+
+<ParamField body="caption" type="string">
+  Legenda. Vale para `image` e `video`.
+</ParamField>
+
+<ParamField body="async" type="boolean">
+  `true` enfileira o envio e responde na hora com um `commandId`. Veja
+  [Comandos assíncronos](/whatsapp/comandos-assincronos).
+</ParamField>
+
+Mande **exatamente um** entre `text`, `image`, `video` e `audio`.
+
+| Conteúdo | Grupo (`@g.us`) | Canal (`@newsletter`) |
+|----------|-----------------|-----------------------|
+| `text` | Sim | Sim |
+| `image` | Sim | Sim |
+| `video` | Sim | Sim |
+| `audio` | Sim (nota de voz) | Não |
+
+## Exemplo
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.d-api.cloud/api/v1/messages/send/status \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "minha-sessao",
+    "to": "120363400000000001@newsletter",
+    "image": "https://exemplo.com/lancamento.jpg",
+    "caption": "Lançamento hoje às 19h"
+  }'
+```
+
+```js JavaScript
+const res = await fetch("https://api.d-api.cloud/api/v1/messages/send/status", {
+  method: "POST",
+  headers: {
+    Authorization: process.env.DAPI_API_KEY,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    sessionId: "minha-sessao",
+    to: "120363400000000001@newsletter",
+    image: "https://exemplo.com/lancamento.jpg",
+    caption: "Lançamento hoje às 19h",
+  }),
+});
+const data = await res.json();
+```
+</CodeGroup>
+
+## Resposta
+
+```json 200
+{
+  "success": true,
+  "message": "Status sent successfully",
+  "sessionId": "minha-sessao",
+  "to": "120363400000000001@newsletter",
+  "messageId": "3EB0A1B2C3D4E5F60718",
+  "messageType": "image",
+  "statusTarget": "channel",
+  "timestamp": "2026-12-13T15:00:00.000Z"
+}
+```
+
+<ResponseField name="messageType" type="string">
+  O conteúdo publicado: `text`, `image`, `video` ou `audio`.
+</ResponseField>
+
+<ResponseField name="statusTarget" type="string">
+  `group` para status de grupo, `channel` para status de canal.
+</ResponseField>
+
+Com `async: true`, a resposta traz o `commandId` do envio enfileirado, além de
+`sessionId`, `to`, `messageType` e `statusTarget`.
+
+## Erros
+
+| HTTP | `error` | Quando |
+|------|---------|--------|
+| `400` | `status só vai para grupo (@g.us) ou canal (@newsletter)` | `to` não é grupo nem canal (inclui número sem sufixo e `status@broadcast`). |
+| `400` | `envie exatamente um entre text, image, video e audio` | Nenhum conteúdo, ou mais de um. |
+| `400` | `status de canal não aceita áudio: só texto, imagem e vídeo` | `audio` com `to` de canal. |
+| `400` | `API Oficial não publica status de grupo nem de canal` | Sessão da API Oficial. |
+| `400` | Mensagem do WhatsApp | O WhatsApp recusou: por exemplo, canal em que a conexão não é admin ou sem o recurso liberado. |
+| `400` | `Failed to send status` | O envio falhou; o detalhe vem em `message`. |
+| `404` | `Session not found` | Sessão não encontrada. |
+| `502` | `a conexão está numa versão que ainda não publica status...` | A conexão roda uma versão anterior. Atualize a sessão. |
+| `504` | Mensagem de timeout | A conexão não respondeu a tempo. |

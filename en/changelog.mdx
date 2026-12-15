@@ -8,6 +8,89 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 14, 2026" description="Delete group and channel status" tags={["WhatsApp", "API"]}>
+  `POST /api/v1/messages/status/delete` deletes a **group status** or a
+  **channel status** posted by the connection: send the same `to` and the
+  `messageId` returned by `POST /messages/send/status`. A personal status is
+  still deleted with `DELETE /api/v1/chats/messages/{messageId}`. A connection
+  on an older version answers `502`. Details in
+  [Delete status](/en/api-reference/endpoints/apagar-status).
+</Update>
+
+<Update label="Dec 13, 2026" description="Video in calls" tags={["WhatsApp", "API"]}>
+  **Opt-in, enabled per account.** In a WhatsApp call, the connection
+  can show a **pre-recorded video or image**. Upload the media with
+  `POST /api/v1/calls/media` (MP4 or WebM video up to 50 MB and 120 s; JPEG,
+  PNG or WebP image up to 10 MB). D-API prepares the `360p`, `240p` and `image`
+  versions once, and the call switches between them by itself as the network
+  changes.
+
+  Send the optional `video` object (`mediaId`, `playback`, `quality`) in
+  `/calls/place`, `/calls/stream` or `/calls/accept`, or turn video on during a
+  voice call with `POST /api/v1/calls/video`. Modes: `loop`, `once_freeze` and
+  `once_off`. Media expires after 30 days without use; each account stores up
+  to 50 media and 1 GB. Without `video`, nothing changes. Details in
+  [Video in calls](/en/whatsapp/ligacoes/video).
+
+  ```json POST /api/v1/calls/place
+  {
+    "sessionId": "my-session",
+    "phone": "5511999999999",
+    "video": { "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b", "playback": "loop" }
+  }
+  ```
+</Update>
+
+<Update label="Dec 13, 2026" description="Group and channel status" tags={["WhatsApp", "API", "Webhooks"]}>
+  `POST /api/v1/messages/send/status` posts a **group status** (`to`
+  with `@g.us`: text, image, video or audio as a voice note) or a **channel
+  status**, shown in the Updates tab (`to` with `@newsletter`: text, image or
+  video). A destination that is not a group or channel, more than one content,
+  audio on a channel and the Official API return `400`.
+
+  **Changed:** a group status posted by a participant used to arrive in
+  `messages.received` as `unsupported`, with no body. It now arrives with the
+  post's type (`text`, `image`, `video`, `audio`), body, media and
+  `is_group_status: true`. If you handle group messages, filter on that field.
+  Details in [Group and channel status](/en/whatsapp/guias/status-de-grupo-e-canal).
+
+  ```json POST /api/v1/messages/send/status
+  {
+    "sessionId": "my-session",
+    "to": "120363400000000001@newsletter",
+    "text": "Live tonight at 8 pm"
+  }
+  ```
+</Update>
+
+<Update label="Dec 13, 2026" description="Edit and mute channels" tags={["WhatsApp", "API"]}>
+  Two new channel (newsletter) routes:
+
+  - `POST /api/v1/newsletters/update` changes the name, description, picture
+    and reaction mode (`all`, `basic` or `none`) of a channel the connection
+    owns or administers. Only the fields you send change. See
+    [Edit channel](/en/api-reference/endpoints/editar-canal).
+  - `POST /api/v1/newsletters/mute` mutes or unmutes a channel's notifications
+    on the connection. See [Mute channel](/en/api-reference/endpoints/silenciar-canal).
+
+  ```json POST /api/v1/newsletters/update
+  {
+    "sessionId": "my-session",
+    "newsletterId": "120363400000000001@newsletter",
+    "name": "Example Store News",
+    "reactionCodes": "basic"
+  }
+  ```
+</Update>
+
+<Update label="Dec 13, 2026" description="Post to channels" tags={["WhatsApp", "API"]}>
+  New guide: [Post to channels](/en/whatsapp/guias/publicar-em-canais). The send
+  routes post to a channel with `to` set to the channel ID
+  (`120363...@newsletter`): text, image and video. Channel **polls**
+  (`/messages/send/poll`) now work; before, WhatsApp rejected them with error
+  `479`.
+</Update>
+
 <Update label="Dec 12, 2026" description="messages.history event" tags={["WhatsApp", "Webhooks"]}>
   New optional event **`messages.history`**: history messages (pairing
   backfill, on-demand history and `POST /api/v1/history/sync`) arrive in
