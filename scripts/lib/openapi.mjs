@@ -288,6 +288,24 @@ const CURATED_OPERATIONS = {
   },
 };
 
+// Vídeo em ligação (D-123) não é divulgado até o recurso estar pronto. O
+// backend expõe as rotas e o campo `video` no Swagger; o import os tira para
+// que um reimport não os traga de volta à docs. Para publicar o recurso,
+// apague este filtro e reimporte.
+const HIDDEN_CALL_VIDEO_PATHS = ["/api/v1/calls/media", "/api/v1/calls/media/{mediaId}", "/api/v1/calls/video"];
+const CALL_VIDEO_FIELD_PATHS = ["/api/v1/calls/place", "/api/v1/calls/stream", "/api/v1/calls/accept"];
+
+function hideCallVideo(spec) {
+  for (const path of HIDDEN_CALL_VIDEO_PATHS) delete spec.paths?.[path];
+  for (const path of CALL_VIDEO_FIELD_PATHS) {
+    for (const media of Object.values(spec.paths?.[path]?.post?.requestBody?.content ?? {})) {
+      delete media.schema?.properties?.video;
+      if (Array.isArray(media.schema?.required)) media.schema.required = media.schema.required.filter((f) => f !== "video");
+      if (media.example) delete media.example.video;
+    }
+  }
+}
+
 // Textos do backend que expõem a biblioteca interna da ponte.
 const TEXT_REWRITES = {
   "Whatsmeow ContextInfo proto JSON. Supports mentions, replies (quotedMessage), forwarding, ads, and other metadata.":
@@ -323,5 +341,6 @@ export function curateSpec(spec) {
     if (operation) Object.assign(operation, structuredClone(patch));
   }
   dropInternalProvider(spec);
+  hideCallVideo(spec);
   return rewriteTexts(spec);
 }
