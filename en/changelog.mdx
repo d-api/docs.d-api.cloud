@@ -8,6 +8,24 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 15, 2026" description="Pix key type" tags={["WhatsApp", "API"]}>
+  Set the key type with `pixKeyType` in `POST /api/v1/interactive/send/pix`:
+  `CPF`, `CNPJ`, `PHONE`, `EMAIL` or `EVP` (random key). Lowercase is accepted;
+  any other value returns `400`. For `PHONE`, send `pixKey` as area code +
+  number. The field is optional: without it, sending works as before. A
+  connection on an older version ignores the field.
+
+  ```json POST /api/v1/interactive/send/pix
+  {
+    "sessionId": "my-session",
+    "to": "5511999999999",
+    "pixKey": "11999999999",
+    "pixKeyType": "PHONE",
+    "pixAmount": 49.9
+  }
+  ```
+</Update>
+
 <Update label="Dec 14, 2026" description="Delete group and channel status" tags={["WhatsApp", "API"]}>
   `POST /api/v1/messages/status/delete` deletes a **group status** or a
   **channel status** posted by the connection: send the same `to` and the
