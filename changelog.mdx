@@ -17,29 +17,6 @@ ajuste na sua integração.
   [Apagar status](/api-reference/endpoints/apagar-status).
 </Update>
 
-<Update label="13 dez 2026" description="Vídeo em ligação" tags={["WhatsApp", "API"]}>
-  **Opt-in, liberado por conta.** Numa ligação de WhatsApp, a conexão
-  pode mostrar um **vídeo ou uma imagem pré-gravados**. Envie a mídia em
-  `POST /api/v1/calls/media` (vídeo MP4 ou WebM até 50 MB e 120 s; imagem JPEG,
-  PNG ou WebP até 10 MB). A D-API prepara as versões `360p`, `240p` e `image`
-  uma vez, e a ligação troca entre elas sozinha conforme a rede.
-
-  Mande o objeto opcional `video` (`mediaId`, `playback`, `quality`) em
-  `/calls/place`, `/calls/stream` ou `/calls/accept`, ou ligue o vídeo no meio
-  de uma ligação de voz com `POST /api/v1/calls/video`. Modos: `loop`,
-  `once_freeze` e `once_off`. A mídia vale por 30 dias sem uso; cada conta
-  guarda até 50 mídias e 1 GB. Sem `video`, nada muda. Detalhes em
-  [Vídeo em ligação](/whatsapp/ligacoes/video).
-
-  ```json POST /api/v1/calls/place
-  {
-    "sessionId": "minha-sessao",
-    "phone": "5511999999999",
-    "video": { "mediaId": "0b8f6c1e-2a4d-4e8b-9f3a-5c7d1e2f3a4b", "playback": "loop" }
-  }
-  ```
-</Update>
-
 <Update label="13 dez 2026" description="Status de grupo e de canal" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/messages/send/status` publica um **status de grupo**
   (`to` com `@g.us`: texto, imagem, vídeo ou áudio como nota de voz) ou um

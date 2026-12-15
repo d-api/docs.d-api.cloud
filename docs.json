@@ -41,8 +41,7 @@
                   "whatsapp/ligacoes/webrtc",
                   "whatsapp/ligacoes/stream",
                   "whatsapp/ligacoes/receber",
-                  "whatsapp/ligacoes/canais",
-                  "whatsapp/ligacoes/video"
+                  "whatsapp/ligacoes/canais"
                 ]
               },
               {
@@ -462,8 +461,7 @@
                   "en/whatsapp/ligacoes/webrtc",
                   "en/whatsapp/ligacoes/stream",
                   "en/whatsapp/ligacoes/receber",
-                  "en/whatsapp/ligacoes/canais",
-                  "en/whatsapp/ligacoes/video"
+                  "en/whatsapp/ligacoes/canais"
                 ]
               },
               {
