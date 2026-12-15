@@ -36,6 +36,8 @@ npm run import:openapi -- "/caminho/para/o/export.json"
 
 Sem argumento, o script usa o `api*.json` mais recente em `~/Downloads`. Ele injeta a base URL (`servers`) e valida o spec. Depois, faça commit do `api-reference/openapi.json` atualizado. Endpoints novos aparecem automaticamente na navegação.
 
+O import tira da referência o que ainda não é divulgado, mesmo que o backend exponha no Swagger: hoje, o vídeo em ligação (rotas `/api/v1/calls/media*` e `/api/v1/calls/video`, e o campo `video` de `/calls/place`, `/calls/stream` e `/calls/accept`). O filtro fica em `hideCallVideo`, em `scripts/lib/openapi.mjs`; para publicar o recurso, apague-o e reimporte.
+
 O import também gera o `api-reference/openapi.en.json` a partir do dicionário `api-reference/openapi.en.strings.json` (texto em português → inglês). Textos novos sem tradução ficam em português e são listados no fim do import: adicione-os ao dicionário e rode `npm run translate:openapi`.
 
 ## Idiomas

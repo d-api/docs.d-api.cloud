@@ -225,3 +225,28 @@ test("curateSpec tira o provider interno dos exemplos de resposta", async () => 
   assert.deepEqual(Object.keys(out.schema.properties), ["sessionId"]);
   assert.deepEqual(out.schema.required, ["sessionId"]);
 });
+
+test("curateSpec esconde o vídeo em ligação, que ainda não é divulgado", async () => {
+  const { curateSpec } = await import("./openapi.mjs");
+  const video = { type: "object", properties: { mediaId: {} } };
+  const body = () => ({ content: { "application/json": { schema: { properties: { sessionId: {}, video }, required: ["sessionId"] }, example: { sessionId: "s", video: { mediaId: "m" } } } } });
+  const spec = {
+    paths: {
+      "/api/v1/calls/media": { post: {}, get: {} },
+      "/api/v1/calls/media/{mediaId}": { get: {}, delete: {} },
+      "/api/v1/calls/video": { post: {} },
+      "/api/v1/calls/place": { post: { requestBody: body() } },
+      "/api/v1/calls/stream": { post: { requestBody: body() } },
+      "/api/v1/calls/accept": { post: { requestBody: body() } },
+      "/api/v1/calls/create-link": { post: { requestBody: { content: { "application/json": { schema: { properties: { mediaType: { const: "video" } } } } } } } },
+    },
+  };
+  const out = curateSpec(spec);
+  assert.deepEqual(Object.keys(out.paths), ["/api/v1/calls/place", "/api/v1/calls/stream", "/api/v1/calls/accept", "/api/v1/calls/create-link"]);
+  for (const path of ["/api/v1/calls/place", "/api/v1/calls/stream", "/api/v1/calls/accept"]) {
+    const media = out.paths[path].post.requestBody.content["application/json"];
+    assert.deepEqual(Object.keys(media.schema.properties), ["sessionId"]);
+    assert.deepEqual(media.example, { sessionId: "s" });
+  }
+  assert.equal(out.paths["/api/v1/calls/create-link"].post.requestBody.content["application/json"].schema.properties.mediaType.const, "video");
+});
