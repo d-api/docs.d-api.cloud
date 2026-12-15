@@ -8,6 +8,24 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="15 dez 2026" description="Tipo da chave Pix" tags={["WhatsApp", "API"]}>
+  Informe o tipo da chave com `pixKeyType` em `POST /api/v1/interactive/send/pix`:
+  `CPF`, `CNPJ`, `PHONE`, `EMAIL` ou `EVP` (chave aleatória). Minúsculas são
+  aceitas; outro valor responde `400`. Em `PHONE`, mande a `pixKey` com DDD +
+  número. O campo é opcional: sem ele, o envio segue como antes. Conexão em
+  versão anterior ignora o campo.
+
+  ```json POST /api/v1/interactive/send/pix
+  {
+    "sessionId": "minha-sessao",
+    "to": "5511999999999",
+    "pixKey": "11999999999",
+    "pixKeyType": "PHONE",
+    "pixAmount": 49.9
+  }
+  ```
+</Update>
+
 <Update label="14 dez 2026" description="Apagar status de grupo e de canal" tags={["WhatsApp", "API"]}>
   `POST /api/v1/messages/status/delete` apaga um **status de grupo** ou um
   **status de canal** publicado pela conexão: mande o mesmo `to` e o
