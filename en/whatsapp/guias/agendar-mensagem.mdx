@@ -56,12 +56,13 @@ With `async: true`, the request goes to the command queue and the response is th
 
 | Rule | Value |
 |------|-------|
-| Minimum lead time | 10 minutes, counted from the start of the current minute |
+| Minimum lead time | 10 minutes (600 s), counted from the start of the current minute |
 | Maximum lead time | 14 days |
 | Types | Text, image and video (one media per message) |
 | Recipients | Contacts and groups. Channels, bots and Official API contacts are not supported |
-| Pending per chat | 30 (WhatsApp limit) |
+| Pending per chat | 30, including those scheduled on the phone (WhatsApp limit) |
 | Editing | Not available. Cancel and schedule again |
+| `sequential` | Cannot be combined with `scheduledAt`: returns `400` |
 
 The window and the per-chat limit belong to WhatsApp and may change without notice.
 
@@ -104,6 +105,9 @@ curl "https://api.d-api.cloud/api/v1/messages/scheduled/?sessionId=my-session&li
 - `chatId`: filters by one chat (JID).
 - `limit`: 1 to 100, default 50. When there are more items, pass `nextCursor` in the `cursor` parameter.
 
+A scheduled message with `status: "failed"` also carries `failureReason`
+(WhatsApp's raw status) and, when WhatsApp sends one, `errorCode`.
+
 ## Cancel
 
 ```bash
@@ -115,6 +119,11 @@ curl -X DELETE "https://api.d-api.cloud/api/v1/messages/scheduled/3EB0F1E2D3C4B5
 { "success": true, "scheduledMessageId": "3EB0F1E2D3C4B5A69788", "status": "canceled" }
 ```
 
+The `200` response confirms the cancellation. Canceling through this route does
+**not** trigger the `scheduled_message.canceled` webhook: that event only arrives
+when the scheduled message is canceled on the phone or on another device of the
+account.
+
 ## Webhooks
 
 Enable the events in the connection's webhook settings. They are off by default.
@@ -122,7 +131,7 @@ Enable the events in the connection's webhook settings. They are off by default.
 | Event | When |
 |-------|------|
 | `scheduled_message.created` | Scheduled through the API or on the phone |
-| `scheduled_message.canceled` | Scheduled message canceled |
+| `scheduled_message.canceled` | Canceled on the phone or on another device (not through the API) |
 | `scheduled_message.delivered` | WhatsApp delivered it at the set time |
 | `scheduled_message.failed` | WhatsApp could not deliver it |
 
@@ -133,7 +142,7 @@ Payloads in [Scheduled messages](/en/whatsapp/webhooks/mensagens-agendadas).
 | HTTP | `error` | When |
 |------|---------|------|
 | 400 | `SCHEDULED_AT_INVALID` | `scheduledAt` is not ISO 8601 with a time zone offset |
-| 400 | `SCHEDULED_AT_OUT_OF_RANGE` | Less than 10 minutes or more than 14 days ahead |
+| 400 | `SCHEDULED_AT_OUT_OF_RANGE` | Less than 10 minutes (600 s) or more than 14 days ahead |
 | 400 | `SCHEDULED_AT_WITH_SEQUENTIAL` | `scheduledAt` together with `sequential` |
 | 400 | `SCHEDULED_MESSAGE_NOT_SUPPORTED` | Official API connection |
 | 400 | `SCHEDULED_MESSAGE_UNSUPPORTED_TYPE` | Audio, document or another type |
@@ -141,6 +150,6 @@ Payloads in [Scheduled messages](/en/whatsapp/webhooks/mensagens-agendadas).
 | 400 | `SCHEDULED_MESSAGE_GROUP_NOT_ALLOWED` | The connection is not in the group, or only admins can send |
 | 400 | `SCHEDULED_MESSAGE_REJECTED` | Another WhatsApp refusal (reason in `message`) |
 | 404 | `SCHEDULED_MESSAGE_NOT_FOUND` | The scheduled message does not exist on this connection |
-| 409 | `SCHEDULED_MESSAGE_LIMIT_REACHED` | 30 pending scheduled messages in this chat |
+| 409 | `SCHEDULED_MESSAGE_LIMIT_REACHED` | WhatsApp refused it: 30 pending scheduled messages in this chat |
 | 409 | `SCHEDULED_MESSAGE_NOT_CANCELABLE` | Already delivered, already canceled or unknown to the connection |
 | 409 | `SCHEDULED_MESSAGE_UNAVAILABLE` | The connection does not support the feature yet or could not record it now. Try again |

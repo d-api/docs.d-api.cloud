@@ -13,13 +13,17 @@ update on your side.
   `scheduledAt` (ISO 8601 with a time zone offset, optional) to schedule with
   WhatsApp's native **Schedule message** feature: the message is delivered at the
   set time even if the connection is disconnected. Lead time goes from 10 minutes
-  to 14 days.
+  (600 s) to 14 days.
 
   New routes: `GET /api/v1/messages/scheduled/` (list) and
   `DELETE /api/v1/messages/scheduled/{scheduledMessageId}` (cancel). New optional
   events: `scheduled_message.created`, `.canceled`, `.delivered` and `.failed`.
-  Without `scheduledAt`, nothing changes. Not available on the Official API.
-  Details in [Schedule a message](/en/whatsapp/guias/agendar-mensagem).
+  `.failed` carries an optional `errorCode`. Canceling through the API does not
+  trigger `scheduled_message.canceled`: the route's response is the
+  confirmation. Up to 30 pending scheduled messages per chat; beyond that,
+  `409` `SCHEDULED_MESSAGE_LIMIT_REACHED`. Without `scheduledAt`, nothing
+  changes. Not available on the Official API. Details in
+  [Schedule a message](/en/whatsapp/guias/agendar-mensagem).
 </Update>
 
 <Update label="Dec 15, 2026" description="Pix key type" tags={["WhatsApp", "API"]}>
