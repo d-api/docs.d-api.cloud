@@ -1,0 +1,105 @@
+---
+title: "Eventos de mensagens agendadas"
+description: "Criação, cancelamento, entrega e falha de mensagens agendadas com o recurso nativo do WhatsApp."
+---
+
+Eventos do [agendamento nativo](/whatsapp/guias/agendar-mensagem) do WhatsApp,
+entregues no webhook **por sessão** com o [envelope comum](/whatsapp/webhooks/visao-geral)
+`{ event, sessionId, data, timestamp, traceId? }`.
+
+<Note>
+  Os quatro eventos vêm **desligados**: ative cada um na configuração de webhook
+  da conexão. Só existem em conexões não oficiais.
+</Note>
+
+| Evento | Quando |
+|--------|--------|
+| `scheduled_message.created` | Agendamento criado pela API ou no celular |
+| `scheduled_message.canceled` | Agendamento cancelado no celular ou em outro aparelho da conta |
+| `scheduled_message.delivered` | O WhatsApp entregou a mensagem no horário |
+| `scheduled_message.failed` | O WhatsApp não conseguiu entregar no horário |
+
+<Note>
+  Cancelar pela API (`DELETE /api/v1/messages/scheduled/{scheduledMessageId}`)
+  **não** gera `scheduled_message.canceled`: a resposta `200` da rota já é a
+  confirmação. O evento só sai quando o agendamento é cancelado no celular ou em
+  outro aparelho da conta.
+</Note>
+
+Quando um **contato** agenda uma mensagem para a sua conexão, nenhum destes
+eventos sai: a mensagem só aparece no horário, como
+[`messages.received`](/whatsapp/webhooks/messages-received).
+
+Na entrega, a mensagem chega **antes** do `scheduled_message.delivered`, como as
+mensagens enviadas pelo celular: em [`messages.received`](/whatsapp/webhooks/messages-received)
+com `fromMe: true` e o **mesmo `id`** do `messageId` do agendamento. Use esse ID
+para ligar os eventos. Agendar não gera [`messages.sent`](/whatsapp/webhooks/messages-sent).
+
+<Warning>
+  Os recibos de entrega (`message.delivered`) de uma mensagem agendada chegam no
+  momento do agendamento, não no horário. Para saber quando ela foi entregue,
+  use `scheduled_message.delivered`.
+</Warning>
+
+## Campos de `data`
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `messageId` | string | ID da mensagem no WhatsApp: o `scheduledMessageId` da API. Serve para cancelar e é o `id` da mensagem entregue |
+| `chatId` | string | JID do chat como o WhatsApp usa: `@lid` em conversa 1:1, `@g.us` em grupo |
+| `phone` | string | Número do contato, quando a D-API consegue resolver. Não vem em grupo |
+| `messageType` | string | `text`, `image` ou `video`, quando o WhatsApp informa |
+| `fromMe` | boolean | `true` para agendamentos da própria conexão |
+| `scheduledAt` | string | Horário de entrega (ISO 8601, UTC), quando o WhatsApp informa |
+| `deliveredAt` | string | Só em `scheduled_message.delivered` |
+| `reason` | string | Só em `scheduled_message.failed`. Status cru do WhatsApp, sem formato fixo |
+| `errorCode` | string | Opcional, só em `scheduled_message.failed`. Código de erro cru do WhatsApp; não vem quando o WhatsApp não informa |
+
+## Exemplo
+
+```json scheduled_message.created
+{
+  "event": "scheduled_message.created",
+  "sessionId": "minha-sessao",
+  "data": {
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
+    "phone": "5511999999999",
+    "messageType": "text",
+    "fromMe": true,
+    "scheduledAt": "2026-12-20T12:00:00.000Z"
+  },
+  "timestamp": "2026-12-14T12:00:00.312Z"
+}
+```
+
+```json scheduled_message.delivered
+{
+  "event": "scheduled_message.delivered",
+  "sessionId": "minha-sessao",
+  "data": {
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
+    "phone": "5511999999999",
+    "fromMe": true,
+    "deliveredAt": "2026-12-20T12:00:01.000Z"
+  },
+  "timestamp": "2026-12-20T12:00:01.204Z"
+}
+```
+
+```json scheduled_message.failed
+{
+  "event": "scheduled_message.failed",
+  "sessionId": "minha-sessao",
+  "data": {
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
+    "phone": "5511999999999",
+    "fromMe": true,
+    "reason": "FAILED",
+    "errorCode": "500"
+  },
+  "timestamp": "2026-12-20T12:00:01.204Z"
+}
+```

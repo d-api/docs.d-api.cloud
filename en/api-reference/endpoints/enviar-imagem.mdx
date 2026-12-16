@@ -36,3 +36,21 @@ to `false`; without it, the send works as usual.
 
 In the [`messages.sent`](/en/whatsapp/webhooks/messages-sent) webhook, the message
 arrives with `media_data.is_view_once: true`.
+
+## Schedule
+
+Send `scheduledAt` (ISO 8601 with a time zone offset) to schedule with WhatsApp's
+native feature: the message is delivered at the set time, even if the connection
+is disconnected. Lead time goes from 10 minutes to 14 days. The response carries
+`scheduled: true` and the `scheduledMessageId`, used to cancel. Limits, listing and
+errors in [Schedule a message](/en/whatsapp/guias/agendar-mensagem).
+
+```json Body
+{
+  "sessionId": "my-session",
+  "to": "5511999999999",
+  "image": "https://example.com/photo.jpg",
+  "caption": "Tomorrow's deal",
+  "scheduledAt": "2026-12-20T09:00:00-03:00"
+}
+```

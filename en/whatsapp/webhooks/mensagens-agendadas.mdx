@@ -1,0 +1,105 @@
+---
+title: "Scheduled message events"
+description: "Creation, cancellation, delivery and failure of messages scheduled with WhatsApp's native feature."
+---
+
+Events of WhatsApp's [native scheduling](/en/whatsapp/guias/agendar-mensagem),
+delivered to the **per-session** webhook with the [common envelope](/en/whatsapp/webhooks/visao-geral)
+`{ event, sessionId, data, timestamp, traceId? }`.
+
+<Note>
+  The four events are **off by default**: enable each one in the connection's
+  webhook settings. They only exist on unofficial connections.
+</Note>
+
+| Event | When |
+|-------|------|
+| `scheduled_message.created` | Scheduled through the API or on the phone |
+| `scheduled_message.canceled` | Canceled on the phone or on another device of the account |
+| `scheduled_message.delivered` | WhatsApp delivered the message at the set time |
+| `scheduled_message.failed` | WhatsApp could not deliver it at the set time |
+
+<Note>
+  Canceling through the API (`DELETE /api/v1/messages/scheduled/{scheduledMessageId}`)
+  does **not** trigger `scheduled_message.canceled`: the route's `200` response
+  is the confirmation. The event is only sent when the scheduled message is
+  canceled on the phone or on another device of the account.
+</Note>
+
+When a **contact** schedules a message to your connection, none of these events
+is sent: the message only shows up at the set time, as
+[`messages.received`](/en/whatsapp/webhooks/messages-received).
+
+On delivery, the message arrives **before** `scheduled_message.delivered`, like
+messages sent from the phone: in [`messages.received`](/en/whatsapp/webhooks/messages-received)
+with `fromMe: true` and the **same `id`** as the scheduled `messageId`. Use that ID
+to link the events. Scheduling does not produce [`messages.sent`](/en/whatsapp/webhooks/messages-sent).
+
+<Warning>
+  Delivery receipts (`message.delivered`) for a scheduled message arrive when it
+  is scheduled, not at the set time. To know when it was delivered, use
+  `scheduled_message.delivered`.
+</Warning>
+
+## `data` fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `messageId` | string | WhatsApp message ID: the API's `scheduledMessageId`. Used to cancel; it is the `id` of the delivered message |
+| `chatId` | string | Chat JID as WhatsApp uses it: `@lid` in 1:1 chats, `@g.us` in groups |
+| `phone` | string | Contact number, when D-API can resolve it. Not present in groups |
+| `messageType` | string | `text`, `image` or `video`, when WhatsApp reports it |
+| `fromMe` | boolean | `true` for the connection's own scheduled messages |
+| `scheduledAt` | string | Delivery time (ISO 8601, UTC), when WhatsApp reports it |
+| `deliveredAt` | string | Only in `scheduled_message.delivered` |
+| `reason` | string | Only in `scheduled_message.failed`. WhatsApp's raw status, no fixed format |
+| `errorCode` | string | Optional, only in `scheduled_message.failed`. WhatsApp's raw error code; absent when WhatsApp does not send one |
+
+## Example
+
+```json scheduled_message.created
+{
+  "event": "scheduled_message.created",
+  "sessionId": "my-session",
+  "data": {
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
+    "phone": "5511999999999",
+    "messageType": "text",
+    "fromMe": true,
+    "scheduledAt": "2026-12-20T12:00:00.000Z"
+  },
+  "timestamp": "2026-12-14T12:00:00.312Z"
+}
+```
+
+```json scheduled_message.delivered
+{
+  "event": "scheduled_message.delivered",
+  "sessionId": "my-session",
+  "data": {
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
+    "phone": "5511999999999",
+    "fromMe": true,
+    "deliveredAt": "2026-12-20T12:00:01.000Z"
+  },
+  "timestamp": "2026-12-20T12:00:01.204Z"
+}
+```
+
+```json scheduled_message.failed
+{
+  "event": "scheduled_message.failed",
+  "sessionId": "my-session",
+  "data": {
+    "messageId": "3EB0F1E2D3C4B5A69788",
+    "chatId": "123456789012345@lid",
+    "phone": "5511999999999",
+    "fromMe": true,
+    "reason": "FAILED",
+    "errorCode": "500"
+  },
+  "timestamp": "2026-12-20T12:00:01.204Z"
+}
+```
