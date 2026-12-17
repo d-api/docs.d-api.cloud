@@ -248,6 +248,12 @@ const CREATE_SESSION_BODY = {
       default: false,
       description: "Sincroniza o histórico de conversas do aparelho ao conectar.",
     },
+    historySyncFull: {
+      type: "boolean",
+      default: false,
+      description:
+        "Pede 1 ano de histórico ao WhatsApp no pareamento, em vez do padrão de 90 dias. Só vale no pareamento. Para mudar depois, use `POST /api/v1/sessions/{sessionId}/history-sync-settings`.",
+    },
     receiveCalls: {
       type: "boolean",
       default: false,

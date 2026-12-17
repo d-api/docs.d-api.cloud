@@ -63,8 +63,11 @@ curl -X POST https://api.d-api.cloud/api/v1/sessions \
   }'
 ```
 
-Ao parear, a D-API pede ao WhatsApp o maior histórico possível. O celular
-responde em fases, nesta ordem, e a D-API grava cada uma:
+Ao parear, a D-API pede ao WhatsApp os últimos **90 dias** de histórico. Para
+pedir **1 ano**, crie a sessão com `historySyncFull: true` ou use
+[`POST /api/v1/sessions/{sessionId}/history-sync-settings`](#quanto-histórico-o-pareamento-pede)
+antes de parear. O celular responde em fases, nesta ordem, e a D-API grava
+cada uma:
 
 | Fase | O que traz |
 |------|------------|
@@ -90,6 +93,30 @@ Espere a fase `FULL` chegar a 100% antes do próximo passo.
   são suprimidos no webhook para não gerar uma enxurrada de chamadas (veja
   [Histórico e sincronização](/whatsapp/webhooks/historico-e-sincronizacao#resumo-de-entrega)).
   Para recebê-lo, use o passo 2.
+
+#### Quanto histórico o pareamento pede
+
+| Configuração | O que o pareamento pede |
+|--------------|-------------------------|
+| Padrão (`historySyncFull: false`) | Os últimos 90 dias. |
+| `historySyncFull: true` | O último ano. |
+
+A configuração **só vale no pareamento**. Numa conexão já pareada, mudar a
+opção não traz mais histórico: ela vale na próxima vez que o número for
+pareado (desconectar e ler o QR de novo).
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/sessions/minha-sessao/history-sync-settings \
+  -H "Authorization: SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "historySyncFull": true }'
+```
+
+A resposta traz `paired: true` quando a conexão já está pareada, para lembrar
+que a mudança só vale no próximo pareamento. Quando o valor muda, a conexão
+reinicia uma vez para gravar a configuração; se estiver pareada, ela reconecta
+sozinha e continua pareada. Para ir além do que veio no pareamento sem parear
+de novo, use o [histórico sob demanda](#complemento-histórico-sob-demanda).
 
 <Warning>
   No **WhatsApp pessoal**, o histórico completo do pareamento não pode ser
