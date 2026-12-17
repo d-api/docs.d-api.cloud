@@ -415,6 +415,8 @@
   "Contato atualizado (nome, foto).": "Contact updated (name, picture).",
   "Conversa nova.": "New chat.",
   "Conversa atualizada (arquivada, fixada, silenciada).": "Chat updated (archived, pinned, muted).",
+  "Nome do contato mudou; o estado da conversa só vem na sincronização de histórico.": "Contact name changed; the conversation state only comes with history sync.",
+  "Conversa lida ou marcada como não lida (no celular ou pela API).": "Chat read or marked as unread (on the phone or through the API).",
   "Digitando, gravando áudio, online.": "Typing, recording audio, online.",
   "Participante entrou no grupo.": "Participant joined the group.",
   "Participante saiu ou foi removido do grupo.": "Participant left or was removed from the group.",

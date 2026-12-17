@@ -8,6 +8,21 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 17, 2026" description="Read and unread conversations" tags={["WhatsApp", "API", "Webhooks"]}>
+  New optional event `chats.read`: tells you when a conversation is read or
+  marked as unread, on the phone or through the API, with `read`,
+  `markedUnread`, `unreadCount` and `source` (`device` or `api`). Opening or
+  replying to a conversation on the phone now clears its unread count.
+  `GET /api/v1/chats` and `POST /api/v1/chats/search` gain `markedUnread`, and
+  the `/inbox/stream` `chat.changed` event now carries `unreadCount` and
+  `markedUnread`. **Changed:** the `unreadOnly` filter of
+  `POST /api/v1/chats/search` now also returns conversations marked as unread,
+  even with no new message. The `chats.update` docs were fixed: `unread_count` and the
+  conversation state only come with history sync; the event itself did not
+  change. Details in
+  [Chats, contacts and presence](/en/whatsapp/webhooks/chats-contatos-presenca#chats-read).
+</Update>
+
 <Update label="Dec 16, 2026" description="Native message scheduling" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/messages/send/text`, `/send/image` and `/send/video` accept
   `scheduledAt` (ISO 8601 with a time zone offset, optional) to schedule with

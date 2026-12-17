@@ -11,8 +11,36 @@ in `data`.
 ## `chats.update` and `chats.upsert`
 
 `chats.upsert` indicates a chat **created or received during sync**;
-`chats.update` indicates an **update** to an existing chat. Both events
-have the **same** `data` **format**.
+`chats.update` indicates an **update** to an existing chat. Both events go
+out together and carry the same `data`, which depends on where it comes from:
+
+- **Real time**: only when a contact's name changes (address book name or
+  profile name). `data` has just `jid` and `push_name`.
+- **History sync**: once per synced conversation, with the conversation's
+  state at that moment (unread, archived, pinned, muted).
+
+<Warning>
+  `unread_count`, `is_archived`, `is_pinned` and `mute_end_time` **only come
+  with history sync**. Reading, marking as unread, archiving, pinning or muting
+  a conversation afterwards does **not** send `chats.update`. To know when a
+  conversation is read or marked as unread, use [`chats.read`](#chats-read).
+</Warning>
+
+Real time (contact name changed):
+
+```json
+{
+  "event": "chats.update",
+  "sessionId": "my-session",
+  "timestamp": "2026-01-24T23:05:00.000Z",
+  "data": {
+    "jid": "5511999999999@s.whatsapp.net",
+    "push_name": "João"
+  }
+}
+```
+
+History sync:
 
 ```json
 {
@@ -23,9 +51,10 @@ have the **same** `data` **format**.
     "jid": "5511999999999@s.whatsapp.net",
     "name": "João",
     "unread_count": 2,
-    "conversation_timestamp": 1769295900,
-    "archived": false,
-    "pinned": 0,
+    "is_group": false,
+    "last_message_ts": 1769295900,
+    "is_archived": false,
+    "is_pinned": false,
     "mute_end_time": 0
   }
 }
@@ -35,35 +64,118 @@ have the **same** `data` **format**.
   JID of the chat (contact or group).
 </ResponseField>
 
+<ResponseField name="push_name" type="string">
+  Real time: the contact's new name.
+</ResponseField>
+
 <ResponseField name="name" type="string">
-  Chat name (contact or group name).
+  Sync: chat name (contact or group name).
 </ResponseField>
 
 <ResponseField name="unread_count" type="number">
-  Number of unread messages.
+  Sync: unread messages at sync time.
 </ResponseField>
 
-<ResponseField name="conversation_timestamp" type="number">
-  Time of the conversation's last activity in seconds (epoch).
+<ResponseField name="is_group" type="boolean">
+  Sync: `true` when the chat is a group.
 </ResponseField>
 
-<ResponseField name="archived" type="boolean">
-  `true` when the chat is archived.
+<ResponseField name="last_message_ts" type="number">
+  Sync: time of the conversation's last activity in seconds (epoch).
 </ResponseField>
 
-<ResponseField name="pinned" type="number">
-  Indicates whether the chat is pinned (`0` when it is not).
+<ResponseField name="is_archived" type="boolean">
+  Sync: `true` when the chat is archived.
+</ResponseField>
+
+<ResponseField name="is_pinned" type="boolean">
+  Sync: `true` when the chat is pinned.
 </ResponseField>
 
 <ResponseField name="mute_end_time" type="number">
-  Time (epoch) when the mute ends; `0` when the chat is not
-  muted.
+  Sync: time (epoch) when the mute ends; `0` when the chat is not muted.
 </ResponseField>
 
 <Note>
   `chats.upsert` events go through a **2-second debounce** per chat:
   multiple consecutive updates to the same chat are grouped together.
 </Note>
+
+## `chats.read`
+
+Sent when a conversation is **read** or **marked as unread**, on the phone
+(or another linked device) or through the API. It only goes out when the state
+changes: repeating the same state sends nothing. Turn on `chats.read` in the
+connection's event settings; it does not change any other event.
+
+What triggers it:
+
+| On the phone or through the API | `read` | `markedUnread` | `unreadCount` |
+|---|---|---|---|
+| Mark as unread | `false` | `true` | unchanged |
+| Mark as read | `true` | `false` | `0` |
+| Open the conversation on the phone | `true` | `false` | `0` |
+| Reply from the phone | `true` | `false` | `0` |
+| Mark messages as read through the API (`POST /api/v1/chats/read`) | `true` | `false` | `0` |
+
+```json
+{
+  "event": "chats.read",
+  "sessionId": "my-session",
+  "timestamp": "2026-01-24T23:05:00.000Z",
+  "data": {
+    "chatId": "5511999999999@s.whatsapp.net",
+    "lid": "123456789012345@lid",
+    "read": false,
+    "markedUnread": true,
+    "unreadCount": 2,
+    "source": "device",
+    "timestamp": "2026-01-24T23:05:00.000Z"
+  }
+}
+```
+
+<ResponseField name="chatId" type="string" required>
+  JID of the chat. In one-to-one conversations it is always the phone number
+  (`@s.whatsapp.net`), even when WhatsApp identifies the contact by LID.
+</ResponseField>
+
+<ResponseField name="lid" type="string">
+  The contact's LID, when known.
+</ResponseField>
+
+<ResponseField name="read" type="boolean" required>
+  `true` when there are no unread messages and the conversation is not marked
+  as unread.
+</ResponseField>
+
+<ResponseField name="markedUnread" type="boolean" required>
+  `true` when the conversation was manually marked as unread. It can be `true`
+  with `unreadCount` equal to `0`.
+</ResponseField>
+
+<ResponseField name="unreadCount" type="number" required>
+  Unread messages after the change.
+</ResponseField>
+
+<ResponseField name="source" type="string" required>
+  `device` when the change was made on the phone or another linked device;
+  `api` when it came from the API (`POST /api/v1/chats/mark-unread`
+  or `POST /api/v1/chats/read`).
+</ResponseField>
+
+<ResponseField name="timestamp" type="string" required>
+  Time of the change (ISO 8601).
+</ResponseField>
+
+<Tip>
+  The same state shows up in `markedUnread` and `unreadMessages` of
+  `GET /chats` and `POST /chats/search`, and in the `/inbox/stream`
+  `chat.changed` event (`unreadCount` and `markedUnread`). The `unreadOnly`
+  filter of `POST /chats/search` returns conversations with unread messages
+  **and** those marked as unread, even with no new message (`unreadMessages`
+  equal to `0` and `markedUnread` equal to `true`).
+</Tip>
 
 ## `contacts.update` and `contacts.upsert`
 

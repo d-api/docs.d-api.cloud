@@ -8,6 +8,20 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="17 dez 2026" description="Conversa lida e não lida" tags={["WhatsApp", "API", "Webhooks"]}>
+  Evento novo e opcional `chats.read`: avisa quando uma conversa é lida ou
+  marcada como não lida, no celular ou pela API, com `read`, `markedUnread`,
+  `unreadCount` e `source` (`device` ou `api`). Abrir ou responder a conversa no
+  celular agora zera as não lidas. `GET /api/v1/chats` e
+  `POST /api/v1/chats/search` ganham `markedUnread`, e o `chat.changed` do
+  `/inbox/stream` passa a trazer `unreadCount` e `markedUnread`. **Alterado:** o
+  filtro `unreadOnly` de `POST /api/v1/chats/search` passa a trazer também as
+  conversas marcadas como não lidas, mesmo sem mensagem nova. A doc do
+  `chats.update` foi corrigida: `unread_count` e o estado da conversa só vêm na
+  sincronização de histórico; o evento em si não mudou. Detalhes em
+  [Chats, contatos e presença](/whatsapp/webhooks/chats-contatos-presenca#chats-read).
+</Update>
+
 <Update label="16 dez 2026" description="Agendamento nativo de mensagens" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/messages/send/text`, `/send/image` e `/send/video` aceitam
   `scheduledAt` (ISO 8601 com fuso, opcional) para agendar com o recurso nativo
