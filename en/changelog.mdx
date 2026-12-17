@@ -8,6 +8,19 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 17, 2026" description="Pairing history: 90 days or 1 year" tags={["WhatsApp", "API"]}>
+  **Changed:** on new pairings, the connection asks WhatsApp for the last 90
+  days of history. Connections that are already paired don't change.
+
+  To ask for 1 year, send `historySyncFull: true` in `POST /api/v1/sessions`
+  or use the new route `POST /api/v1/sessions/{sessionId}/history-sync-settings`
+  (`{ "historySyncFull": true }`). The option applies only at pairing: on a
+  connection that is already paired, it applies at the next pairing. Without
+  the field, nothing changes in your integration. Not available on the
+  Official API. Details in
+  [Sync the history](/en/whatsapp/guias/sincronizar-historico#how-much-history-pairing-asks-for).
+</Update>
+
 <Update label="Dec 16, 2026" description="Native message scheduling" tags={["WhatsApp", "API", "Webhooks"]}>
   `POST /api/v1/messages/send/text`, `/send/image` and `/send/video` accept
   `scheduledAt` (ISO 8601 with a time zone offset, optional) to schedule with

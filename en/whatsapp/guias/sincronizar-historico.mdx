@@ -64,8 +64,11 @@ curl -X POST https://api.d-api.cloud/api/v1/sessions \
   }'
 ```
 
-When pairing, D-API asks WhatsApp for the largest history possible. The phone
-answers in phases, in this order, and D-API stores each one:
+When pairing, D-API asks WhatsApp for the last **90 days** of history. To ask
+for **1 year**, create the session with `historySyncFull: true` or use
+[`POST /api/v1/sessions/{sessionId}/history-sync-settings`](#how-much-history-pairing-asks-for)
+before pairing. The phone answers in phases, in this order, and D-API stores
+each one:
 
 | Phase | What it brings |
 |-------|----------------|
@@ -92,6 +95,30 @@ the `FULL` phase to reach 100% before the next step.
   events are suppressed in the webhook to avoid a flood of calls (see
   [History and sync](/en/whatsapp/webhooks/historico-e-sincronizacao#delivery-summary)).
   To receive it, use step 2.
+
+#### How much history pairing asks for
+
+| Setting | What pairing asks for |
+|---------|-----------------------|
+| Default (`historySyncFull: false`) | The last 90 days. |
+| `historySyncFull: true` | The last year. |
+
+The setting **applies only at pairing**. On a connection that is already
+paired, changing it brings no extra history: it applies the next time the
+number is paired (disconnect and scan the QR again).
+
+```bash
+curl -X POST https://api.d-api.cloud/api/v1/sessions/my-session/history-sync-settings \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "historySyncFull": true }'
+```
+
+The response has `paired: true` when the connection is already paired, as a
+reminder that the change only applies at the next pairing. When the value
+changes, the connection restarts once to store the setting; if it is paired,
+it reconnects on its own and stays paired. To go beyond what pairing brought
+without pairing again, use [on-demand history](#complement-on-demand-history).
 
 <Warning>
   On **personal WhatsApp**, the full pairing history can't be requested again
