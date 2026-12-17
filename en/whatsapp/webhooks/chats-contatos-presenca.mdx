@@ -171,7 +171,10 @@ What triggers it:
 <Tip>
   The same state shows up in `markedUnread` and `unreadMessages` of
   `GET /chats` and `POST /chats/search`, and in the `/inbox/stream`
-  `chat.changed` event (`unreadCount` and `markedUnread`).
+  `chat.changed` event (`unreadCount` and `markedUnread`). The `unreadOnly`
+  filter of `POST /chats/search` returns conversations with unread messages
+  **and** those marked as unread, even with no new message (`unreadMessages`
+  equal to `0` and `markedUnread` equal to `true`).
 </Tip>
 
 ## `contacts.update` and `contacts.upsert`

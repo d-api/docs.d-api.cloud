@@ -15,7 +15,9 @@ update on your side.
   replying to a conversation on the phone now clears its unread count.
   `GET /api/v1/chats` and `POST /api/v1/chats/search` gain `markedUnread`, and
   the `/inbox/stream` `chat.changed` event now carries `unreadCount` and
-  `markedUnread`. The `chats.update` docs were fixed: `unread_count` and the
+  `markedUnread`. **Changed:** the `unreadOnly` filter of
+  `POST /api/v1/chats/search` now also returns conversations marked as unread,
+  even with no new message. The `chats.update` docs were fixed: `unread_count` and the
   conversation state only come with history sync; the event itself did not
   change. Details in
   [Chats, contacts and presence](/en/whatsapp/webhooks/chats-contatos-presenca#chats-read).

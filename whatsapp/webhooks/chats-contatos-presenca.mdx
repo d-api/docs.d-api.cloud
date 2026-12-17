@@ -173,7 +173,10 @@ Situações que disparam:
 <Tip>
   O mesmo estado aparece em `markedUnread` e `unreadMessages` de
   `GET /chats` e `POST /chats/search`, e no `chat.changed` do
-  `/inbox/stream` (`unreadCount` e `markedUnread`).
+  `/inbox/stream` (`unreadCount` e `markedUnread`). O filtro `unreadOnly` de
+  `POST /chats/search` traz as conversas com mensagens não lidas **e** as
+  marcadas como não lidas, mesmo sem mensagem nova (`unreadMessages` igual a
+  `0` e `markedUnread` igual a `true`).
 </Tip>
 
 ## `contacts.update` e `contacts.upsert`

@@ -14,7 +14,9 @@ ajuste na sua integração.
   `unreadCount` e `source` (`device` ou `api`). Abrir ou responder a conversa no
   celular agora zera as não lidas. `GET /api/v1/chats` e
   `POST /api/v1/chats/search` ganham `markedUnread`, e o `chat.changed` do
-  `/inbox/stream` passa a trazer `unreadCount` e `markedUnread`. A doc do
+  `/inbox/stream` passa a trazer `unreadCount` e `markedUnread`. **Alterado:** o
+  filtro `unreadOnly` de `POST /api/v1/chats/search` passa a trazer também as
+  conversas marcadas como não lidas, mesmo sem mensagem nova. A doc do
   `chats.update` foi corrigida: `unread_count` e o estado da conversa só vêm na
   sincronização de histórico; o evento em si não mudou. Detalhes em
   [Chats, contatos e presença](/whatsapp/webhooks/chats-contatos-presenca#chats-read).
