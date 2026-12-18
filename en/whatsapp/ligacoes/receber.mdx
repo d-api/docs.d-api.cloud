@@ -264,13 +264,15 @@ The three terminal events have the same format as `call.offer`, only the
 ## Step 3 — Answer the call
 
 `POST /calls/accept` with the `sessionId` and `callId` that came in the
-`call.offer`.
+`call.offer`. Also send the offer's `from` (recommended): it records the
+caller's phone in the call history. Without it the call is answered the same
+way, only without the phone in the history.
 
 ```bash
 curl -X POST https://api.d-api.cloud/api/v1/calls/accept \
   -H "Authorization: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "sessionId": "minha-sessao", "callId": "ABCD1234" }'
+  -d '{ "sessionId": "minha-sessao", "callId": "ABCD1234", "from": "5511999999999@s.whatsapp.net" }'
 ```
 
 ```json

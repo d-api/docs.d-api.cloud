@@ -262,12 +262,15 @@ Os três eventos terminais têm o mesmo formato do `call.offer`, só mudando o
 ## Passo 3 — Atenda a chamada
 
 `POST /calls/accept` com o `sessionId` e o `callId` que vieram no `call.offer`.
+Envie também o `from` da oferta (recomendado): ele grava o telefone de quem
+ligou no histórico da chamada. Sem ele a chamada é atendida igual, só fica sem
+o telefone no histórico.
 
 ```bash
 curl -X POST https://api.d-api.cloud/api/v1/calls/accept \
   -H "Authorization: SUA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "sessionId": "minha-sessao", "callId": "ABCD1234" }'
+  -d '{ "sessionId": "minha-sessao", "callId": "ABCD1234", "from": "5511999999999@s.whatsapp.net" }'
 ```
 
 ```json
