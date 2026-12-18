@@ -9,14 +9,15 @@ filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exig
 ajuste na sua integração.
 
 <Update label="18 dez 2026" description="Sessão temporariamente offline" tags={["WhatsApp", "API"]}>
-  **Alterado:** quando a sessão fica sem responder por alguns segundos, a API
-  tenta de novo por cerca de 10 segundos. Se não voltar, responde `503` com
-  `code: "SESSION_OFFLINE"` e o cabeçalho `Retry-After`, em vez do `400` com
-  "NATS no responders". O comando não chegou à sessão: repetir depois do
+  Quando a sessão fica sem responder por alguns segundos, a API tenta de novo por
+  cerca de 10 segundos antes de devolver erro. Se não voltar, o erro tem o mesmo
+  status de antes, agora com o campo `code: "SESSION_OFFLINE"` e o cabeçalho
+  `Retry-After`; a `message` passa a dizer "Sessão temporariamente offline" em vez
+  de "NATS no responders". O comando não chegou à sessão: repetir depois do
   `Retry-After` não duplica a mensagem. Nos comandos com `async: true`, o envio é
   tentado de novo sozinho por cerca de 1 minuto antes de o `command.result` sair
   com `success: false`. Detalhes em
-  [Formato de erro](/api-reference/introduction#sessão-temporariamente-offline-503).
+  [Formato de erro](/api-reference/introduction#sessão-temporariamente-offline).
 </Update>
 
 <Update label="17 dez 2026" description="Conversa lida e não lida" tags={["WhatsApp", "API", "Webhooks"]}>

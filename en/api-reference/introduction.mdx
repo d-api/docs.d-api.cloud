@@ -51,16 +51,17 @@ errors).
 }
 ```
 
-### Session temporarily offline (`503`)
+### Session temporarily offline
 
 When a session stops answering for a few seconds (for example, during
 maintenance that restarts its connection), the API retries for about 10 seconds
-before giving up. If the session does not come back in that time, the response
-is `503` with the code `SESSION_OFFLINE` and a `Retry-After` header (in
+before giving up. If the session does not come back in that time, the route's
+error response stays the same (`400` on send routes), with two additions: a
+`code: "SESSION_OFFLINE"` field in the body and a `Retry-After` header (in
 seconds):
 
 ```http
-HTTP/1.1 503 Service Unavailable
+HTTP/1.1 400 Bad Request
 Retry-After: 15
 ```
 
@@ -73,11 +74,11 @@ Retry-After: 15
 }
 ```
 
-The other fields follow the route's error format. The command never reached the
-session, so retrying does not duplicate the message: wait for `Retry-After` and
-send again. If the session is disconnected from WhatsApp or blocked, the `503`
-comes right away, without the wait, and the session works again only after you
-reconnect it.
+The other fields follow the route's error format. Use `code` to identify this
+case. The command never reached the session, so retrying does not duplicate the
+message: wait for `Retry-After` and send again. If the session is disconnected
+from WhatsApp or blocked, the error comes right away, without the wait, and stops
+only after you reconnect the session.
 
 ## Identifiers
 
