@@ -8,6 +8,17 @@ O que mudou para quem integra: rotas, campos e eventos de webhook. Use os
 filtros para ver só um produto. Mudanças marcadas como **Alterado** podem exigir
 ajuste na sua integração.
 
+<Update label="18 dez 2026" description="Sessão temporariamente offline" tags={["WhatsApp", "API"]}>
+  **Alterado:** quando a sessão fica sem responder por alguns segundos, a API
+  tenta de novo por cerca de 10 segundos. Se não voltar, responde `503` com
+  `code: "SESSION_OFFLINE"` e o cabeçalho `Retry-After`, em vez do `400` com
+  "NATS no responders". O comando não chegou à sessão: repetir depois do
+  `Retry-After` não duplica a mensagem. Nos comandos com `async: true`, o envio é
+  tentado de novo sozinho por cerca de 1 minuto antes de o `command.result` sair
+  com `success: false`. Detalhes em
+  [Formato de erro](/api-reference/introduction#sessão-temporariamente-offline-503).
+</Update>
+
 <Update label="17 dez 2026" description="Conversa lida e não lida" tags={["WhatsApp", "API", "Webhooks"]}>
   Evento novo e opcional `chats.read`: avisa quando uma conversa é lida ou
   marcada como não lida, no celular ou pela API, com `read`, `markedUnread`,

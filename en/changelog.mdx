@@ -8,6 +8,17 @@ What changed for integrations: routes, fields and webhook events. Use the
 filters to see a single product. Changes marked **Changed** may require an
 update on your side.
 
+<Update label="Dec 18, 2026" description="Session temporarily offline" tags={["WhatsApp", "API"]}>
+  **Changed:** when a session stops answering for a few seconds, the API retries
+  for about 10 seconds. If it does not come back, the response is `503` with
+  `code: "SESSION_OFFLINE"` and a `Retry-After` header, instead of the `400` with
+  "NATS no responders". The command never reached the session: retrying after
+  `Retry-After` does not duplicate the message. For commands with `async: true`,
+  the send is retried automatically for about 1 minute before `command.result`
+  arrives with `success: false`. Details in
+  [Error format](/en/api-reference/introduction#session-temporarily-offline-503).
+</Update>
+
 <Update label="Dec 17, 2026" description="Read and unread conversations" tags={["WhatsApp", "API", "Webhooks"]}>
   New optional event `chats.read`: tells you when a conversation is read or
   marked as unread, on the phone or through the API, with `read`,

@@ -50,6 +50,32 @@ servidor).
 }
 ```
 
+### Sessão temporariamente offline (`503`)
+
+Quando a sessão fica alguns segundos sem responder (por exemplo, durante uma
+manutenção que reinicia a conexão), a API tenta de novo por cerca de 10 segundos
+antes de desistir. Se a sessão não voltar nesse tempo, a resposta é `503` com o
+código `SESSION_OFFLINE` e o cabeçalho `Retry-After` (em segundos):
+
+```http
+HTTP/1.1 503 Service Unavailable
+Retry-After: 15
+```
+
+```json
+{
+  "success": false,
+  "error": "Failed to send message",
+  "message": "Sessão temporariamente offline, tente de novo em alguns segundos",
+  "code": "SESSION_OFFLINE"
+}
+```
+
+Os demais campos seguem o formato de erro da rota. O comando não chegou à
+sessão, então repetir não duplica a mensagem: espere o `Retry-After` e envie de
+novo. Se a sessão estiver desconectada do WhatsApp ou bloqueada, o `503` vem na
+hora, sem a espera, e só volta a funcionar depois de reconectar a sessão.
+
 ## Identificadores
 
 A maioria das operações exige um `sessionId` — o identificador da sua sessão do
