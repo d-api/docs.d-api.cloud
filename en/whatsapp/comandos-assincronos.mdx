@@ -407,3 +407,4 @@ Each one still produces its own `command.result`. See
 | `async: true` had no effect | Official API session (`cloud_api`), which is always synchronous |
 | The query by `commandId` responds `404` | The result expired, the `commandId` does not exist, or it belongs to another account |
 | The same `commandId` arrived twice | Delivery retry. Deduplicate by `commandId` |
+| The webhook took about 1 minute and came with "Sessão temporariamente offline" | The session stopped answering; the command was retried automatically before giving up. It never reached the session, so it can be sent again |

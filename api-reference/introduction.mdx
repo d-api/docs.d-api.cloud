@@ -50,6 +50,34 @@ servidor).
 }
 ```
 
+### Sessão temporariamente offline
+
+Quando a sessão fica alguns segundos sem responder (por exemplo, durante uma
+manutenção que reinicia a conexão), a API tenta de novo por cerca de 10 segundos
+antes de desistir. Se a sessão não voltar nesse tempo, a resposta de erro da rota
+continua a mesma (`400` nas rotas de envio), com dois acréscimos: o campo
+`code: "SESSION_OFFLINE"` no corpo e o cabeçalho `Retry-After` (em segundos):
+
+```http
+HTTP/1.1 400 Bad Request
+Retry-After: 15
+```
+
+```json
+{
+  "success": false,
+  "error": "Failed to send message",
+  "message": "Sessão temporariamente offline, tente de novo em alguns segundos",
+  "code": "SESSION_OFFLINE"
+}
+```
+
+Os demais campos seguem o formato de erro da rota. Use o `code` para identificar
+o caso. O comando não chegou à sessão, então repetir não duplica a mensagem:
+espere o `Retry-After` e envie de novo. Se a sessão estiver desconectada do
+WhatsApp ou bloqueada, o erro vem na hora, sem a espera, e só deixa de acontecer
+depois de reconectar a sessão.
+
 ## Identificadores
 
 A maioria das operações exige um `sessionId` — o identificador da sua sessão do

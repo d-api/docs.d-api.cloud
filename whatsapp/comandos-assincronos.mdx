@@ -408,3 +408,4 @@ chegaram na API. Cada um continua gerando seu próprio `command.result`. Veja
 | `async: true` não teve efeito | Sessão da API Oficial (`cloud_api`), que é sempre síncrona |
 | A consulta pelo `commandId` responde `404` | O resultado expirou, o `commandId` não existe ou pertence a outra conta |
 | O mesmo `commandId` chegou duas vezes | Retentativa de entrega. Deduplique pelo `commandId` |
+| O webhook demorou cerca de 1 minuto e veio com "Sessão temporariamente offline" | A sessão ficou sem responder; o comando foi tentado de novo sozinho antes de desistir. Ele não chegou à sessão, então pode ser reenviado |
