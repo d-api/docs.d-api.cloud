@@ -53,6 +53,13 @@ update on your side.
   [Schedule a message](/en/whatsapp/guias/agendar-mensagem).
 </Update>
 
+<Update label="Dec 18, 2026" description="Up to 10 NativeFlow buttons" tags={["WhatsApp", "API"]}>
+  `POST /api/v1/interactive/send/nativeflow` accepts 1 to 10 buttons in
+  `buttons` (previously at most 4). More than 10 returns `400`. Nothing changes
+  on the Official API: up to 3 `quick_reply` become native buttons and the rest
+  go into the text.
+</Update>
+
 <Update label="Dec 15, 2026" description="Pix key type" tags={["WhatsApp", "API"]}>
   Set the key type with `pixKeyType` in `POST /api/v1/interactive/send/pix`:
   `CPF`, `CNPJ`, `PHONE`, `EMAIL` or `EVP` (random key). Lowercase is accepted;
