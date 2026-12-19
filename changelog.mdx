@@ -50,6 +50,12 @@ ajuste na sua integração.
   na API Oficial. Detalhes em [Agendar mensagem](/whatsapp/guias/agendar-mensagem).
 </Update>
 
+<Update label="18 dez 2026" description="Até 10 botões no NativeFlow" tags={["WhatsApp", "API"]}>
+  `POST /api/v1/interactive/send/nativeflow` aceita de 1 a 10 botões em
+  `buttons` (antes, no máximo 4). Mais de 10 responde `400`. Na API Oficial
+  nada muda: até 3 `quick_reply` viram botões nativos e o resto entra no texto.
+</Update>
+
 <Update label="15 dez 2026" description="Tipo da chave Pix" tags={["WhatsApp", "API"]}>
   Informe o tipo da chave com `pixKeyType` em `POST /api/v1/interactive/send/pix`:
   `CPF`, `CNPJ`, `PHONE`, `EMAIL` ou `EVP` (chave aleatória). Minúsculas são
